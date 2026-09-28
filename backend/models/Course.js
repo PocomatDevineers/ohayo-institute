@@ -1,0 +1,51 @@
+import mongoose from 'mongoose'
+
+const courseSchema = new mongoose.Schema(
+  {
+    level: {
+      type: String,
+      required: [true, 'Course level (e.g. N5) is required'],
+      unique: true,
+      trim: true,
+    },
+    name: {
+      type: String,
+      required: [true, 'Course name is required'],
+      trim: true,
+    },
+    body: {
+      type: String,
+      required: [true, 'Course description is required'],
+    },
+    duration: {
+      type: String,
+      required: true,
+    },
+    price: {
+      type: String,
+      required: true,
+    },
+    accent: {
+      type: String,
+      default: '#22c55e',
+    },
+    surface: {
+      type: String,
+      default: '#f0fdf4',
+    },
+    border: {
+      type: String,
+      default: '#cae9d5',
+    },
+    order: {
+      type: Number,
+      default: 0,
+    },
+  },
+  {
+    timestamps: true,
+  }
+)
+
+const Course = mongoose.models.Course || mongoose.model('Course', courseSchema)
+export default Course

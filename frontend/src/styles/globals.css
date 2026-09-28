@@ -1,0 +1,207 @@
+/* =========================================================
+   Design tokens - taken straight from the Figma file
+   ========================================================= */
+:root {
+  /* colour */
+  --navy: #0a2e3d;
+  --navy-80: rgba(10, 46, 61, 0.8);
+  --teal: #1a6b8a;
+  --teal-bright: #2da8d2;
+  --amber: #fbbf24;
+  --amber-600: #f59e0b;
+  --gold: #ffdd55;
+  --ink: #000000;
+  --ink-70: rgba(0, 0, 0, 0.7);
+  --ink-50: rgba(0, 0, 0, 0.5);
+  --muted: rgba(119, 116, 139, 0.5);
+  --surface: #ffffff;
+  --surface-slate: #f8fafc;
+  --surface-cream: #faf9f6;
+  --surface-ice: rgba(240, 249, 255, 0.8);
+  --border-sky: #e0f2fe;
+
+  /* type */
+  --font-display: 'Bai Jamjuree', system-ui, sans-serif;
+  --font-body: 'Bacasime Antique', Georgia, serif;
+  --font-ui: 'Inter', system-ui, sans-serif;
+  --font-serif: 'Inria Serif', Georgia, serif;
+  --font-dosis: 'Dosis', system-ui, sans-serif;
+
+  /* layout */
+  --page: 1440px;
+  --gutter: 40px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+
+  --nav-height: 96px;
+}
+
+/* =========================================================
+   Reset
+   ========================================================= */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-display);
+  line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* =========================================================
+   Shared layout helpers
+   ========================================================= */
+.container {
+  width: min(100% - (var(--gutter) * 2), var(--page));
+  margin-inline: auto;
+}
+
+.section {
+  padding-block: 64px;
+}
+
+.section--slate {
+  background: var(--surface-slate);
+}
+
+.section--cream {
+  background: var(--surface-cream);
+}
+
+.section__head {
+  text-align: center;
+  margin-inline: auto;
+  max-width: 740px;
+  margin-bottom: 48px;
+}
+
+.section__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.75rem, 1.2rem + 1.9vw, 2.25rem);
+  color: var(--navy);
+  text-shadow: 0 4px 4px rgba(10, 46, 61, 0.25);
+}
+
+.section__subtitle {
+  margin-top: 14px;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.125rem;
+  color: var(--ink-70);
+}
+
+/* =========================================================
+   Shared buttons
+   ========================================================= */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1rem;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+}
+
+.btn--primary {
+  background-image: linear-gradient(130deg, var(--navy) 22%, var(--teal) 78%);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(10, 46, 61, 0.22);
+}
+
+.btn--amber {
+  background: var(--amber);
+  color: var(--ink-70);
+}
+
+.btn--outline {
+  border: 2px solid #fff;
+  color: #fff;
+}
+
+.btn--outline:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* =========================================================
+   Motion preferences
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 700px) {
+  :root {
+    --gutter: 20px;
+  }
+  .section {
+    padding-block: 48px;
+  }
+}

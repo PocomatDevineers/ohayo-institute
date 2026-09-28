@@ -1,0 +1,111 @@
+.courses__subtitle {
+  margin-top: 14px;
+  font-family: var(--font-dosis);
+  font-weight: 600;
+  font-size: 1rem;
+  color: #323232;
+}
+
+.courses__grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 201px));
+  justify-content: center;
+  gap: 30px;
+}
+
+.course-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 13px;
+  padding-bottom: 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.course-card__header {
+  width: 100%;
+  padding: 10px;
+  background: var(--course-accent);
+  text-align: center;
+}
+
+.course-card__level {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+}
+
+.course-card__name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.125rem;
+}
+
+.course-card__body {
+  width: 150px;
+  min-height: 45px;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.course-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 150px;
+  min-height: 25px;
+  padding: 3px 15px;
+  background: var(--surface);
+  border: 1px solid;
+  border-radius: 5px;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+}
+
+.course-card__meta img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.course-card__cta {
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 35px;
+  margin-top: 5px;
+  border-radius: var(--radius-sm);
+  background: var(--course-accent);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.125rem;
+  transition: filter 0.18s ease, transform 0.18s ease;
+}
+
+.course-card__cta:hover {
+  filter: brightness(0.94);
+  transform: translateY(-2px);
+}
+
+@media (max-width: 1160px) {
+  .courses__grid {
+    grid-template-columns: repeat(3, minmax(0, 201px));
+  }
+}
+
+@media (max-width: 720px) {
+  .courses__grid {
+    grid-template-columns: repeat(2, minmax(0, 201px));
+    gap: 20px;
+  }
+}
+
+@media (max-width: 440px) {
+  .courses__grid {
+    grid-template-columns: minmax(0, 240px);
+  }
+}

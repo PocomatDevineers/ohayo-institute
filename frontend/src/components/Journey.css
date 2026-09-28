@@ -1,0 +1,48 @@
+.journey__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 315px));
+  justify-content: center;
+  gap: 16px;
+}
+
+.journey-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-height: 155px;
+  padding: 20px 24px;
+  text-align: center;
+  background: var(--surface-ice);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-lg);
+}
+
+.journey-card__icon {
+  display: grid;
+  place-items: center;
+  width: 75px;
+  height: 66px;
+}
+
+.journey-card__icon img {
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.journey-card__title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.5rem;
+}
+
+.journey-card__body {
+  font-family: var(--font-body);
+  font-size: 1rem;
+}
+
+@media (max-width: 1000px) {
+  .journey__grid {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 315px));
+  }
+}
