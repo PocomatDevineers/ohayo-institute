@@ -2,7 +2,6 @@
 import './Partners.css'
 
 export default function Partners() {
-  /* The track is rendered twice so the marquee can loop seamlessly. */
   const track = [...partnerLogos, ...partnerLogos]
 
   return (

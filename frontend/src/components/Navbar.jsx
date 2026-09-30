@@ -1,7 +1,8 @@
-﻿import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { NavLink, Link } from 'react-router-dom'
 import { logo } from '../assets/index.js'
 import { services } from '../data/services.js'
+import TopBar from './TopBar.jsx'
 import './Navbar.css'
 
 const LINKS = [
@@ -40,8 +41,10 @@ export default function Navbar() {
   }, [servicesOpen])
 
   return (
-    <header className="nav">
-      <div className="nav__inner container">
+    <>
+      <TopBar />
+      <header className="nav">
+        <div className="nav__inner container">
         <Link className="nav__brand" to="/" onClick={closeAll}>
           <img className="nav__logo" src={logo} alt="" width="65" height="65" />
           <span className="nav__name">Ohayo Educational Institute</span>
@@ -121,6 +124,7 @@ export default function Navbar() {
         </nav>
       </div>
     </header>
+  </>
   )
 }
 

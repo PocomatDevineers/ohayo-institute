@@ -1,4 +1,4 @@
-﻿import { Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { iconPhoneOutline } from '../assets/index.js'
 import './CallToAction.css'
 
@@ -13,7 +13,7 @@ export default function CallToAction() {
         </p>
 
         <div className="cta__actions">
-          <Link className="btn btn--primary" to="/services/counseling">
+          <Link className="btn btn--primary" to="/contact">
             Book counselling
           </Link>
           <a className="btn btn--outline cta__call" href="tel:+9779846037291">

@@ -38,7 +38,7 @@ export default function Blog() {
 
   return (
     <div className="blog">
-      <header className="blog__intro section--slate">
+      <header className="blog__intro">
         <div className="container blog__intro-inner">
           <h1>Ohayo Blog</h1>
           <p>News and guidance for students on their way to studying in Japan.</p>

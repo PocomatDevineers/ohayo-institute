@@ -1,9 +1,5 @@
 import { useState } from 'react'
 import {
-  iconInstagram,
-  iconFacebook,
-  iconTwitter,
-  iconTiktok,
   contactIconPhoneSmall,
   contactIconEmailSmall,
   contactIconLocationSmall,
@@ -13,11 +9,99 @@ import { services } from '../data/services.js'
 import { submitContactForm } from '../api/contactApi.js'
 import './Contact.css'
 
+function IconFacebookColor() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="#1877F2" />
+      <path
+        d="M13.5 8.5V7c0-.7.4-.9.9-.9h1.6V3.8h-2.2c-2.4 0-3 1.8-3 3v1.7H9.2v2.8h1.6V20h3.2v-8.7h2.2l.3-2.8h-3z"
+        fill="#ffffff"
+      />
+    </svg>
+  )
+}
+
+function IconInstagramColor() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <defs>
+        <radialGradient id="contactIgGrad" cx="30%" cy="107%" r="150%">
+          <stop offset="0%" stopColor="#fdf497" />
+          <stop offset="5%" stopColor="#fdf497" />
+          <stop offset="45%" stopColor="#fd5949" />
+          <stop offset="60%" stopColor="#d6249f" />
+          <stop offset="90%" stopColor="#285AEB" />
+        </radialGradient>
+      </defs>
+      <rect x="2" y="2" width="20" height="20" rx="5" fill="url(#contactIgGrad)" />
+      <circle cx="12" cy="12" r="4.2" stroke="#ffffff" strokeWidth="1.8" fill="none" />
+      <circle cx="17.2" cy="6.8" r="1.1" fill="#ffffff" />
+      <rect x="5.5" y="5.5" width="13" height="13" rx="3.5" stroke="#ffffff" strokeWidth="1.8" fill="none" />
+    </svg>
+  )
+}
+
+function IconTwitterColor() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="#1DA1F2" />
+      <path
+        d="M17.5 8.6c-.4.2-.9.3-1.3.4.5-.3.9-.7 1.1-1.3-.5.3-1 .5-1.5.6-.4-.5-1.1-.8-1.8-.8-1.4 0-2.5 1.1-2.5 2.5 0 .2 0 .4.1.6-2-.1-3.9-1.1-5.1-2.6-.2.4-.3.8-.3 1.2 0 .9.4 1.6 1.1 2.1-.4 0-.8-.1-1.1-.3v.1c0 1.2.9 2.2 2 2.4-.2.1-.4.1-.6.1-.2 0-.3 0-.5-.1.3 1 1.3 1.8 2.4 1.8-.9.7-2 1.1-3.2 1.1-.2 0-.4 0-.6 0 1.1.7 2.5 1.1 3.9 1.1 4.7 0 7.3-3.9 7.3-7.3v-.3c.5-.4.9-.8 1.3-1.3z"
+        fill="#ffffff"
+      />
+    </svg>
+  )
+}
+
+function IconTiktokColor() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="#010101" />
+      <path
+        d="M16.5 8.2c-.9-.6-1.5-1.5-1.6-2.6h-2.4v9.6c0 1.2-1 2.2-2.2 2.2s-2.2-1-2.2-2.2c0-1.2 1-2.2 2.2-2.2.3 0 .5 0 .7.1V10.7c-.2 0-.5-.1-.7-.1-2.5 0-4.6 2.1-4.6 4.6s2.1 4.6 4.6 4.6 4.6-2.1 4.6-4.6V10c1 .7 2.1 1.1 3.4 1.1V8.7c-.6 0-1.2-.2-1.8-.5z"
+        fill="#ffffff"
+      />
+      <path
+        d="M15.8 7.8c-.8-.5-1.3-1.3-1.4-2.2h-.5v.5c.1.9.6 1.7 1.4 2.2.2.1.3.2.5.3v-.8z"
+        fill="#25F4EE"
+      />
+      <path
+        d="M12.5 15.2c0 1.2-1 2.2-2.2 2.2-.4 0-.8-.1-1.1-.3.3.8 1.1 1.4 2 1.4 1.2 0 2.2-1 2.2-2.2V9.6h-.9v5.6z"
+        fill="#FE2C55"
+      />
+    </svg>
+  )
+}
+
 const SOCIALS = [
-  { icon: iconFacebook, label: 'Facebook', href: '#facebook' },
-  { icon: iconInstagram, label: 'Instagram', href: '#instagram' },
-  { icon: iconTwitter, label: 'Twitter', href: '#twitter' },
-  { icon: iconTiktok, label: 'TikTok', href: '#tiktok' },
+  {
+    icon: <IconFacebookColor />,
+    label: 'Facebook',
+    href: '#facebook',
+    color: '#1877F2',
+    shadow: 'rgba(24, 119, 242, 0.35)',
+  },
+  {
+    icon: <IconInstagramColor />,
+    label: 'Instagram',
+    href: '#instagram',
+    color: '#d6249f',
+    shadow: 'rgba(214, 36, 159, 0.35)',
+  },
+  {
+    icon: <IconTwitterColor />,
+    label: 'Twitter',
+    href: '#twitter',
+    color: '#1DA1F2',
+    shadow: 'rgba(29, 161, 242, 0.35)',
+  },
+  {
+    icon: <IconTiktokColor />,
+    label: 'TikTok',
+    href: '#tiktok',
+    color: '#010101',
+    shadow: 'rgba(1, 1, 1, 0.35)',
+  },
 ]
 
 const initialForm = {
@@ -85,8 +169,16 @@ export default function Contact() {
           <ul className="contact__social-list">
             {SOCIALS.map((s) => (
               <li key={s.label}>
-                <a href={s.href} aria-label={s.label}>
-                  <img src={s.icon} alt="" />
+                <a
+                  href={s.href}
+                  aria-label={s.label}
+                  className="contact__social-link"
+                  style={{
+                    '--social-color': s.color,
+                    '--social-shadow': s.shadow,
+                  }}
+                >
+                  {s.icon}
                 </a>
               </li>
             ))}

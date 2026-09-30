@@ -27,16 +27,17 @@
 
 .partners__item {
   flex: 0 0 auto;
-  width: 240px;
-  height: 110px;
+  width: 280px;
+  height: 120px;
   display: grid;
   place-items: center;
 }
 
 .partners__item img {
-  width: 200px;
-  height: 84px;
+  width: 240px;
+  height: 98px;
   object-fit: contain;
+  border-radius: 8px;
 }
 
 @keyframes partners-scroll {
@@ -56,12 +57,12 @@
 
 @media (max-width: 600px) {
   .partners__item {
-    width: 170px;
-    height: 78px;
+    width: 200px;
+    height: 90px;
   }
   .partners__item img {
-    width: 145px;
-    height: 62px;
+    width: 175px;
+    height: 75px;
   }
   .partners__track {
     gap: 36px;

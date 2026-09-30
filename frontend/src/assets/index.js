@@ -1,5 +1,7 @@
 // Local Ohayo Institute Assets (100% self-hosted, ZERO Figma URLs)
 import logoFile from './logo.png'
+import logoWhiteFile from './logo-white.png'
+import logoCircleFile from './logo-circle.png'
 
 // Photos from assets
 import sliderImg from './sliderimg.jpg'
@@ -19,6 +21,18 @@ import img15 from './ohayoimg15.jpg'
 import img17 from './ohayoimg17.jpg'
 import img18 from './ohayoimg18.jpg'
 import img19 from './ohayoimg19.jpg'
+
+// Partner photos
+import partner1Img from './partner1.png'
+import partner2Img from './partner2.png'
+import partner3Img from './partner3.png'
+import partner4Img from './partner4.png'
+import partner5Img from './partner5.png'
+import partner6Img from './partner6.png'
+
+// Pocomat partner logos
+import pocomatLogoImg from './pocomat logo.png'
+import pocomatDevinersLogoImg from './pocomat deviners logo.png'
 
 // Gallery photos
 import g1 from './gallery-1-300x169.jpg'
@@ -93,10 +107,19 @@ export const galleryImages = [
 
 // Logo
 export const logo = logoFile
+export const logoWhite = logoWhiteFile
+export const logoCircle = logoCircleFile
 
 // Hero
 export const heroBackdrop = ''
 export const heroPhoto = sliderImg
+export const heroSlides = [
+  { src: sliderImg, alt: 'Mount Fuji rising behind a Japanese city at dusk' },
+  { src: img3, alt: 'Ohayo Educational Institute students celebrating achievement' },
+  { src: img7, alt: 'Interactive Japanese language classes at Ohayo Institute' },
+  { src: img11, alt: 'Counselling and visa orientation session for students' },
+  { src: img18, alt: 'Ohayo alumni studying and living in Japan' },
+]
 
 // Stats
 export const iconStudents = studentsIcon
@@ -106,12 +129,16 @@ export const iconExperience = experienceIcon
 
 // Partner logos
 export const partnerLogos = [
-  { src: logoFile, alt: 'Tokyo Japanese Language Academy' },
-  { src: logoFile, alt: 'Osaka International Institute' },
-  { src: logoFile, alt: 'Nagoya Education Center' },
-  { src: logoFile, alt: 'Kyoto Language School' },
-  { src: logoFile, alt: 'Fukuoka International College' },
+  { src: partner1Img, alt: 'Nishinihon International Education Institute' },
+  { src: partner2Img, alt: 'Asia Japanese Academy' },
+  { src: partner3Img, alt: 'Advance Academy' },
+  { src: partner4Img, alt: 'International School of Business' },
+  { src: partner5Img, alt: 'Kyushu Foreign Language Academy' },
+  { src: partner6Img, alt: 'Kyushu International Education College' },
 ]
+
+export const logoPocomat = pocomatLogoImg
+export const logoPocomatDeviners = pocomatDevinersLogoImg
 
 // Why Choose Us
 export const badgePlain = leafIcon
