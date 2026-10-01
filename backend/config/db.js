@@ -3,18 +3,32 @@ import mongoose from 'mongoose'
 let isConnected = false
 
 export const connectDB = async () => {
-  const mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/ohayo_institute'
+  const mongoUri = process.env.MONGO_URI
+
+  if (!mongoUri) {
+    console.error(
+      '[MongoDB Error]: MONGO_URI is missing from your .env file'
+    )
+    isConnected = false
+    return
+  }
+
   try {
     const conn = await mongoose.connect(mongoUri, {
       serverSelectionTimeoutMS: 5000,
     })
+
     isConnected = true
+
     console.log(`[MongoDB Connected]: ${conn.connection.host}`)
+    console.log(`[MongoDB Database]: ${conn.connection.name}`)
   } catch (error) {
     isConnected = false
-    console.warn(`[MongoDB Warning]: Unable to connect to MongoDB (${error.message}).`)
-    console.warn(`[MongoDB Notice]: Running in fallback mode. The server will use default seeded data and log inquiries until MongoDB is connected.`)
+
+    console.error(`[MongoDB Error]: ${error.message}`)
   }
 }
 
-export const isDbConnected = () => isConnected
+export const isDbConnected = () => {
+  return isConnected
+}

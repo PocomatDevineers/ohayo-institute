@@ -9,7 +9,7 @@ import { servicesData, coursesData, blogsData, testimonialsData } from './seedDa
 
 dotenv.config()
 
-const mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/ohayo_institute'
+const mongoUri = process.env.MONGO_URI
 
 const importData = async () => {
   try {
