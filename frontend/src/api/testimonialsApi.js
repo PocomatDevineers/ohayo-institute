@@ -1,11 +1,9 @@
-﻿import { request } from './apiClient.js'
+import { request } from './apiClient.js'
 import {
   avatarOne,
   avatarTwo,
   avatarThree,
-  avatar
-  
-  Four,
+  avatarFour,
 } from '../assets/index.js'
 
 export const fallbackTestimonials = [
