@@ -23,7 +23,8 @@ const courseSchema = new mongoose.Schema(
     },
     price: {
       type: String,
-      required: true,
+      required: false,
+      default: '',
     },
     accent: {
       type: String,

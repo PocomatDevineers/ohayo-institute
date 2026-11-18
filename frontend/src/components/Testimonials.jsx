@@ -16,6 +16,8 @@ export default function Testimonials() {
     let mounted = true
     fetchTestimonials().then((data) => {
       if (mounted && data && data.length > 0) {
+
+        console.log(data);
         setFeedback(data)
       }
     })
@@ -24,6 +26,8 @@ export default function Testimonials() {
     }
   }, [])
 
+  console.log(feedback)
+
   return (
     <section className="testimonials section section--slate" id="feedback">
       <h2 className="testimonials__title">Our student feedback</h2>
@@ -31,7 +35,7 @@ export default function Testimonials() {
       <ul className="testimonials__grid container">
         {feedback.map((item) => (
           <li className="feedback" key={item.name}>
-            <img className="feedback__avatar" src={item.avatar || avatarOne} alt="" />
+            <img className="feedback__avatar" src={item.avatar} alt="" />
             <p className="feedback__name">{item.name}</p>
             <img className="feedback__stars" src={starsFive} alt="Rated 5 out of 5" />
             <p className="feedback__quote">{item.quote}</p>

@@ -4,6 +4,7 @@ import { logo } from '../assets/index.js'
 import { services } from '../data/services.js'
 import TopBar from './TopBar.jsx'
 import './Navbar.css'
+import Button from './UI/Button.jsx'
 
 const LINKS = [
   { label: 'Home', to: '/' },
@@ -79,19 +80,12 @@ export default function Navbar() {
             ))}
 
             <li className="nav__dropdown" ref={dropdownRef}>
-              <button
-                type="button"
-                className="nav__link nav__dropdown-trigger"
-                aria-expanded={servicesOpen}
-                aria-haspopup="true"
-                onClick={() => setServicesOpen((v) => !v)}
-              >
-                Services
+              <Button type="button" className="nav__link nav__dropdown-trigger" aria-expanded={servicesOpen} aria-haspopup="true" onClick={() => setServicesOpen((v) => !v)}>
+                                Services
                 <svg className="nav__chevron" width="9" height="5" viewBox="0 0 9 5" aria-hidden="true">
                   <path d="M1 1l3.5 3L8 1" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" />
                 </svg>
-              </button>
-
+              </Button>
               <ul className={`nav__dropdown-menu ${servicesOpen ? 'is-open' : ''}`}>
                 {services.map((service) => (
                   <li key={service.slug}>

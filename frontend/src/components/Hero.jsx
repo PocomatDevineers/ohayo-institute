@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { heroSlides, heroPhoto } from '../assets/index.js'
 import './Hero.css'
+import Button from './UI/Button.jsx'
 
 const BASE_SLIDES =
   heroSlides && heroSlides.length > 0
@@ -103,22 +104,17 @@ export default function Hero() {
             </div>
 
             {/* Navigation Arrows */}
-            <button
-              type="button"
-              className="hero__nav-btn hero__nav-btn--prev"
-              onClick={handlePrev}
+
+            <Button   type="button" className="hero__nav-btn hero__nav-btn--prev" onClick={handlePrev}
               aria-label="Previous slide"
             >
-              &#8249;
-            </button>
-            <button
-              type="button"
-              className="hero__nav-btn hero__nav-btn--next"
-              onClick={handleNext}
-              aria-label="Next slide"
-            >
-              &#8250;
-            </button>
+               &#8249;
+            </Button>
+           
+             <Button type="button" className={"hero__nav-btn hero__nav-btn--next"}  onClick={handleNext}
+              aria-label="Next slide">
+                   &#8250;
+             </Button>
 
             {/* Indicator Dots */}
             <div className="hero__dots" role="tablist" aria-label="Slide indicators">

@@ -3,7 +3,9 @@ import {
   avatarOne,
   avatarTwo,
   avatarThree,
-  avatarFour,
+  avatar
+  
+  Four,
 } from '../assets/index.js'
 
 export const fallbackTestimonials = [
@@ -14,19 +16,19 @@ export const fallbackTestimonials = [
       'The team was friendly, professional and always ready to answer my questions. They guided me through the whole process and made it far less stressful.',
   },
   {
-    name: 'Sujata Gurung',
+    name: 'Rojan Gurung',
     avatar: avatarTwo,
     quote:
       'Classes were practical and the teachers were patient. I cleared N4 on my first attempt and my documents were ready well before the deadline.',
   },
   {
-    name: 'Bibek Thapa',
+    name: 'Ashim Malla',
     avatar: avatarThree,
     quote:
       'Counselling was honest about what I could and could not apply for. That saved me a lot of time and money.',
   },
   {
-    name: 'Prakriti Sharma',
+    name: 'Ritik Gurung',
     avatar: avatarFour,
     quote:
       'Excellent consultancy service â€” professional, responsive and very helpful throughout the visa process. Highly recommended.',

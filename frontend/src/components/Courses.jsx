@@ -1,6 +1,6 @@
-﻿import { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { iconDuration, iconPrice } from '../assets/index.js'
+import { iconDuration } from '../assets/index.js'
 import { fetchCourses, fallbackCourses } from '../api/coursesApi.js'
 import './Courses.css'
 
@@ -11,7 +11,7 @@ export default function Courses() {
     let mounted = true
     fetchCourses().then((data) => {
       if (mounted && data && data.length > 0) {
-        setCourses(data)
+        setCourses(data.filter((c) => ['N5', 'N4', 'N3'].includes(c.level)))
       }
     })
     return () => {
@@ -24,7 +24,7 @@ export default function Courses() {
       <div className="section__head container">
         <h2 className="section__title">Japanese language courses</h2>
         <p className="courses__subtitle">
-          JLPT-aligned courses from absolute beginner to advanced fluency, with morning and
+          JLPT-aligned courses from absolute beginner to intermediate fluency, with morning and
           evening batches.
         </p>
       </div>
@@ -50,10 +50,6 @@ export default function Courses() {
             <p className="course-card__meta" style={{ borderColor: course.border || '#cae9d5' }}>
               <img src={iconDuration} alt="" />
               {course.duration}
-            </p>
-            <p className="course-card__meta" style={{ borderColor: course.border || '#cae9d5' }}>
-              <img src={iconPrice} alt="" />
-              {course.price}
             </p>
 
             <Link className="course-card__cta" to="/services/language-class">

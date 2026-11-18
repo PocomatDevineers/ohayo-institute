@@ -8,6 +8,7 @@ import {
 import { services } from '../data/services.js'
 import { submitContactForm } from '../api/contactApi.js'
 import './Contact.css'
+import Button from '../components/UI/Button.jsx'
 
 function IconFacebookColor() {
   return (
@@ -150,7 +151,7 @@ export default function Contact() {
           <div className="contact__map">
             <iframe
               title="Ohayo Educational Institute location on Google Maps"
-              src="https://www.google.com/maps?6XFP+4X Pokhara, Gandaki Province"
+              src="https://maps.google.com/?q=Ohayo+Educational+Institute+Newroad+Pokhara"
               width="100%"
               height="100%"
               style={{ border: 0 }}
@@ -298,13 +299,14 @@ export default function Contact() {
               />
             </label>
 
-            <button
+            <Button
               type="submit"
               className="contact__submit"
               disabled={status === 'submitting'}
+              
             >
               {status === 'submitting' ? 'Submitting Inquiry...' : 'Submit and Apply'}
-            </button>
+            </Button>
 
             {status === 'success' && (
               <p className="contact__success" role="status">
