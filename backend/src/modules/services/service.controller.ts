@@ -22,7 +22,7 @@ export const getServiceBySlug = async (
 ): Promise<void> => {
   try {
     const { slug } = req.params;
-    const result = await serviceService.getServiceBySlug(slug);
+    const result = await serviceService.getServiceBySlug(slug as string);
 
     if (!result.success) {
       res.status(404).json(result);

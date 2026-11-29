@@ -22,7 +22,7 @@ export const getCourseByLevel = async (
 ): Promise<void> => {
   try {
     const { level } = req.params;
-    const result = await courseService.getCourseByLevel(level);
+    const result = await courseService.getCourseByLevel(level as string);
 
     if (!result.success) {
       res.status(404).json(result);

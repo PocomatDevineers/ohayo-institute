@@ -5,14 +5,16 @@ import { isDbConnected } from '../../config/database.js';
 class ServiceRepository {
   async findAll(): Promise<ServiceDocument[]> {
     if (isDbConnected()) {
-      return Service.find().sort({ order: 1 }).lean<ServiceDocument[]>();
+      const services = await (Service as any).find().sort({ order: 1 }).lean().exec();
+      return services as ServiceDocument[];
     }
     throw new Error('Database not connected');
   }
 
   async findBySlug(slug: string): Promise<ServiceDocument | null> {
     if (isDbConnected()) {
-      return Service.findOne({ slug: slug.toLowerCase() }).lean<ServiceDocument>();
+      const service = await (Service as any).findOne({ slug: slug.toLowerCase() }).lean().exec();
+      return service as ServiceDocument | null;
     }
     return null;
   }

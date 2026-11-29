@@ -1,5 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
-import { ContactInput, ContactDocument } from './contact.types.js';
+import type { ContactDocument } from './contact.types.js';
+
 
 const contactSchema = new Schema<ContactDocument>(
   {
@@ -62,4 +63,5 @@ contactSchema.index({ email: 1, createdAt: -1 }); // For duplicate detection
 // Check if model already exists (for hot reloading in development)
 const Contact = mongoose.models.Contact || mongoose.model<ContactDocument>('Contact', contactSchema);
 
+export { Contact, ContactDocument };
 export default Contact;

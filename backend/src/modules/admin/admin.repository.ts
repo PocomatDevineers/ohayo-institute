@@ -8,31 +8,31 @@ class AdminRepository {
   }
 
   async findByEmail(email: string): Promise<AdminDocument | null> {
-    return Admin.findOne({ email: email.toLowerCase() }).select('+password');
+    return (Admin as any).findOne({ email: email.toLowerCase() }).select('+password').lean().exec();
   }
 
   async findById(id: string): Promise<AdminDocument | null> {
-    return Admin.findById(id);
+    return (Admin as any).findById(id).lean().exec();
   }
 
   async findByIdWithPassword(id: string): Promise<AdminDocument | null> {
-    return Admin.findById(id).select('+password');
+    return (Admin as any).findById(id).select('+password').lean().exec();
   }
 
   async findAll(): Promise<AdminDocument[]> {
-    return Admin.find({ isActive: true }).sort({ createdAt: -1 });
+    return (Admin as any).find({ isActive: true }).sort({ createdAt: -1 }).lean().exec();
   }
 
   async updateById(id: string, data: Partial<AdminDocument>): Promise<AdminDocument | null> {
-    return Admin.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+    return (Admin as any).findByIdAndUpdate(id, data, { new: true, runValidators: true }).lean().exec();
   }
 
   async updateLastLogin(id: string): Promise<AdminDocument | null> {
-    return Admin.findByIdAndUpdate(id, { lastLogin: new Date() }, { new: true });
+    return (Admin as any).findByIdAndUpdate(id, { lastLogin: new Date() }, { new: true }).lean().exec();
   }
 
   async deleteById(id: string): Promise<AdminDocument | null> {
-    return Admin.findByIdAndDelete(id);
+    return (Admin as any).findByIdAndDelete(id).lean().exec();
   }
 
   async existsByEmail(email: string, excludeId?: string): Promise<boolean> {
@@ -40,7 +40,7 @@ class AdminRepository {
     if (excludeId) {
       query._id = { $ne: excludeId };
     }
-    const admin = await Admin.findOne(query);
+    const admin = await (Admin as any).findOne(query).lean().exec();
     return !!admin;
   }
 }

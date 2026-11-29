@@ -15,28 +15,32 @@ interface CreateContactData {
 class ContactRepository {
   async create(data: CreateContactData): Promise<ContactDocument> {
     if (isDbConnected()) {
-      return Contact.create(data);
+      const contact = new Contact(data);
+      return contact.save();
     }
     throw new Error('Database not connected');
   }
 
   async findAll(): Promise<ContactDocument[]> {
     if (isDbConnected()) {
-      return Contact.find().sort({ createdAt: -1 }).lean<ContactDocument[]>();
+      const contacts = await (Contact as any).find().sort({ createdAt: -1 }).lean().exec();
+      return contacts as ContactDocument[];
     }
     throw new Error('Database not connected');
   }
 
   async findById(id: string): Promise<ContactDocument | null> {
     if (isDbConnected()) {
-      return Contact.findById(id).lean<ContactDocument>();
+      const contact = await (Contact as any).findById(id).lean().exec();
+      return contact as ContactDocument | null;
     }
     throw new Error('Database not connected');
   }
 
   async findByEmail(email: string): Promise<ContactDocument | null> {
     if (isDbConnected()) {
-      return Contact.findOne({ email: email.toLowerCase() }).sort({ createdAt: -1 }).lean<ContactDocument>();
+      const contact = await (Contact as any).findOne({ email: email.toLowerCase() }).sort({ createdAt: -1 }).lean().exec();
+      return contact as ContactDocument | null;
     }
     return null;
   }
@@ -44,17 +48,19 @@ class ContactRepository {
   async findRecentByEmail(email: string, minutes: number = 5): Promise<ContactDocument | null> {
     if (isDbConnected()) {
       const cutoff = new Date(Date.now() - minutes * 60 * 1000);
-      return Contact.findOne({
+      const contact = await (Contact as any).findOne({
         email: email.toLowerCase(),
         createdAt: { $gte: cutoff },
-      }).sort({ createdAt: -1 }).lean<ContactDocument>();
+      }).sort({ createdAt: -1 }).lean().exec();
+      return contact as ContactDocument | null;
     }
     return null;
   }
 
   async deleteById(id: string): Promise<ContactDocument | null> {
     if (isDbConnected()) {
-      return Contact.findByIdAndDelete(id).lean<ContactDocument>();
+      const contact = await (Contact as any).findByIdAndDelete(id).lean().exec();
+      return contact as ContactDocument | null;
     }
     throw new Error('Database not connected');
   }

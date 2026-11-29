@@ -5,7 +5,8 @@ import { isDbConnected } from '../../config/database.js';
 class TestimonialRepository {
   async findAll(): Promise<TestimonialDocument[]> {
     if (isDbConnected()) {
-      return Testimonial.find().sort({ order: 1 }).lean<TestimonialDocument[]>();
+      const testimonials = await (Testimonial as any).find().sort({ order: 1 }).lean().exec();
+      return testimonials as TestimonialDocument[];
     }
     throw new Error('Database not connected');
   }

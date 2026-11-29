@@ -5,14 +5,16 @@ import { isDbConnected } from '../../config/database.js';
 class CourseRepository {
   async findAll(): Promise<CourseDocument[]> {
     if (isDbConnected()) {
-      return Course.find().sort({ order: 1 }).lean<CourseDocument[]>();
+      const courses = await (Course as any).find().sort({ order: 1 }).lean().exec();
+      return courses as CourseDocument[];
     }
     throw new Error('Database not connected');
   }
 
   async findByLevel(level: string): Promise<CourseDocument | null> {
     if (isDbConnected()) {
-      return Course.findOne({ level: level.toUpperCase() }).lean<CourseDocument>();
+      const course = await (Course as any).findOne({ level: level.toUpperCase() }).lean().exec();
+      return course as CourseDocument | null;
     }
     return null;
   }

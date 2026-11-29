@@ -54,5 +54,6 @@ contactSchema.index({ createdAt: -1 });
 contactSchema.index({ email: 1, createdAt: -1 }); // For duplicate detection
 // Check if model already exists (for hot reloading in development)
 const Contact = mongoose.models.Contact || mongoose.model('Contact', contactSchema);
+export { Contact };
 export default Contact;
 //# sourceMappingURL=contact.model.js.map

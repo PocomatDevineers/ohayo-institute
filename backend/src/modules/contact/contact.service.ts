@@ -23,14 +23,14 @@ class ContactService {
       };
     }
 
-    const contactData: Omit<ContactDocument, '_id' | 'updatedAt'> = {
+    const contactData = {
       firstName: data.firstName.trim(),
       lastName: data.lastName.trim(),
       email: data.email.trim().toLowerCase(),
       phone: data.phone,
       topic: data.topic.trim(),
       message: data.message.trim(),
-      status: 'new',
+      status: 'new' as const,
       createdAt: new Date(),
     };
 

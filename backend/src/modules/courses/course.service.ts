@@ -13,7 +13,7 @@ class CourseService {
       // Fall back to seed data
     }
 
-    return { success: true, count: coursesData.length, data: coursesData as CourseDocument[] };
+    return { success: true, count: coursesData.length, data: coursesData as unknown as CourseDocument[] };
   }
 
   async getCourseByLevel(level: string): Promise<CourseResponse> {
@@ -35,7 +35,7 @@ class CourseService {
       };
     }
 
-    return { success: true, data: fallback as CourseDocument };
+    return { success: true, data: fallback as unknown as CourseDocument };
   }
 }
 

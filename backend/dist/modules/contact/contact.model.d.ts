@@ -5,5 +5,6 @@ declare const Contact: mongoose.Model<any, {}, {}, {}, any, any> | mongoose.Mode
 }> & {
     __v: number;
 }, any>;
+export { Contact, ContactDocument };
 export default Contact;
 //# sourceMappingURL=contact.model.d.ts.map

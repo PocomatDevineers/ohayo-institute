@@ -107,12 +107,12 @@ class AdminService {
   }
 
   getAccessTokenCookieOptions() {
-    const maxAge = ms(env.jwtAccessExpiry || '15m');
+    const maxAge = ms(env.jwtAccessExpiry as ms.StringValue || '15m');
     return this.getCookieOptions(maxAge);
   }
 
   getRefreshTokenCookieOptions() {
-    const maxAge = ms(env.jwtRefreshExpiry || '7d');
+    const maxAge = ms(env.jwtRefreshExpiry as ms.StringValue || '7d');
     return this.getCookieOptions(maxAge);
   }
 
