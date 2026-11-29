@@ -1,0 +1,27 @@
+import { env } from './env.js';
+
+export const corsOptions = {
+  origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+    // Allow requests with no origin (mobile apps, Postman, etc.)
+    if (!origin) {
+      return callback(null, true);
+    }
+
+    const allowedOrigins = [env.clientUrl];
+
+    // In development, allow localhost on any port
+    if (!env.nodeEnv || env.nodeEnv === 'development') {
+      allowedOrigins.push('http://localhost:5173', 'http://localhost:5174', 'http://127.0.0.1:5173');
+    }
+
+    if (allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  maxAge: 86400, // 24 hours
+};

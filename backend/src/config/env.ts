@@ -1,0 +1,33 @@
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+interface EnvConfig {
+  port: number;
+  nodeEnv: string;
+  mongoUri: string;
+  clientUrl: string;
+  rateLimitWindowMs: number;
+  rateLimitMaxRequests: number;
+}
+
+const requiredEnvVars = ['MONGO_URI'] as const;
+
+for (const envVar of requiredEnvVars) {
+  if (!process.env[envVar]) {
+    throw new Error(`Missing required environment variable: ${envVar}`);
+  }
+}
+
+export const env: EnvConfig = {
+  port: parseInt(process.env.PORT || '5000', 10),
+  nodeEnv: process.env.NODE_ENV || 'development',
+  mongoUri: process.env.MONGO_URI!,
+  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  rateLimitWindowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10),
+  rateLimitMaxRequests: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '100', 10),
+};
+
+export const isProduction = env.nodeEnv === 'production';
+export const isDevelopment = env.nodeEnv === 'development';
+export const isTest = env.nodeEnv === 'test';
