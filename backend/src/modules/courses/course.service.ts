@@ -26,7 +26,7 @@ class CourseService {
       // Fall back to seed data
     }
 
-    const fallback = coursesData.find((c) => c.level.toUpperCase() === level.toUpperCase());
+    const fallback = coursesData.find((c: any) => c.level.toUpperCase() === level.toUpperCase());
     if (!fallback) {
       return {
         success: false,

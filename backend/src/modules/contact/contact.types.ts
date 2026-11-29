@@ -2,7 +2,7 @@ export interface ContactInput {
   firstName: string;
   lastName: string;
   email: string;
-  phone?: string;
+  phone: string;
   topic: string;
   message: string;
 }

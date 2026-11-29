@@ -16,3 +16,21 @@ export interface BlogResponse {
   data: BlogDocument | BlogDocument[];
   message?: string;
 }
+
+export interface CreateBlogInput {
+  type: 'featured' | 'side' | 'card';
+  title: string;
+  body: string;
+  date: string;
+  image: string;
+  order: number;
+}
+
+export interface UpdateBlogInput {
+  type?: 'featured' | 'side' | 'card';
+  title?: string;
+  body?: string;
+  date?: string;
+  image?: string;
+  order?: number;
+}

@@ -9,9 +9,14 @@ interface EnvConfig {
   clientUrl: string;
   rateLimitWindowMs: number;
   rateLimitMaxRequests: number;
+  jwtAccessSecret: string;
+  jwtRefreshSecret: string;
+  jwtAccessExpiry: string;
+  jwtRefreshExpiry: string;
+  cookieDomain?: string;
 }
 
-const requiredEnvVars = ['MONGO_URI'] as const;
+const requiredEnvVars = ['MONGO_URI', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const;
 
 for (const envVar of requiredEnvVars) {
   if (!process.env[envVar]) {
@@ -26,6 +31,11 @@ export const env: EnvConfig = {
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   rateLimitWindowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10),
   rateLimitMaxRequests: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '100', 10),
+  jwtAccessSecret: process.env.JWT_ACCESS_SECRET!,
+  jwtRefreshSecret: process.env.JWT_REFRESH_SECRET!,
+  jwtAccessExpiry: process.env.JWT_ACCESS_EXPIRY || '15m',
+  jwtRefreshExpiry: process.env.JWT_REFRESH_EXPIRY || '7d',
+  cookieDomain: process.env.COOKIE_DOMAIN,
 };
 
 export const isProduction = env.nodeEnv === 'production';

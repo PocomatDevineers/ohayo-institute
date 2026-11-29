@@ -13,7 +13,7 @@ class TestimonialService {
       // Fall back to seed data
     }
 
-    return { success: true, count: testimonialsData.length, data: testimonialsData as TestimonialDocument[] };
+    return { success: true, count: testimonialsData.length, data: testimonialsData as unknown as TestimonialDocument[] };
   }
 }
 

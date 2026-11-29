@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { contactService } from './contact.service.js';
 import { validateContact } from './contact.validation.js';
 import { ContactResponse, ContactListResponse } from './contact.types.js';
+import { ApiError } from '../../middleware/error.middleware.js';
 
 export const createContact = async (
   req: Request,
@@ -53,6 +54,20 @@ export const getContacts = async (
 ): Promise<void> => {
   try {
     const result = await contactService.getAllContacts();
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteContact = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const result = await contactService.deleteContact(id as string);
     res.json(result);
   } catch (error) {
     next(error);

@@ -22,14 +22,21 @@ class ContactRepository {
 
   async findAll(): Promise<ContactDocument[]> {
     if (isDbConnected()) {
-      return Contact.find().sort({ createdAt: -1 }).lean();
+      return Contact.find().sort({ createdAt: -1 }).lean<ContactDocument[]>();
+    }
+    throw new Error('Database not connected');
+  }
+
+  async findById(id: string): Promise<ContactDocument | null> {
+    if (isDbConnected()) {
+      return Contact.findById(id).lean<ContactDocument>();
     }
     throw new Error('Database not connected');
   }
 
   async findByEmail(email: string): Promise<ContactDocument | null> {
     if (isDbConnected()) {
-      return Contact.findOne({ email: email.toLowerCase() }).sort({ createdAt: -1 }).lean();
+      return Contact.findOne({ email: email.toLowerCase() }).sort({ createdAt: -1 }).lean<ContactDocument>();
     }
     return null;
   }
@@ -40,9 +47,16 @@ class ContactRepository {
       return Contact.findOne({
         email: email.toLowerCase(),
         createdAt: { $gte: cutoff },
-      }).sort({ createdAt: -1 }).lean();
+      }).sort({ createdAt: -1 }).lean<ContactDocument>();
     }
     return null;
+  }
+
+  async deleteById(id: string): Promise<ContactDocument | null> {
+    if (isDbConnected()) {
+      return Contact.findByIdAndDelete(id).lean<ContactDocument>();
+    }
+    throw new Error('Database not connected');
   }
 }
 

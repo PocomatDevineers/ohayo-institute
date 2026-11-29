@@ -1,5 +1,6 @@
 import { contactRepository } from './contact.repository.js';
-import { ContactInput, ContactDocument, ContactResponse } from './contact.types.js';
+import { ContactInput, ContactDocument, ContactResponse, ContactListResponse } from './contact.types.js';
+import { ApiError } from '../../middleware/error.middleware.js';
 
 interface SubmitContactData {
   firstName: string;
@@ -26,7 +27,7 @@ class ContactService {
       firstName: data.firstName.trim(),
       lastName: data.lastName.trim(),
       email: data.email.trim().toLowerCase(),
-      phone: data.phone?.trim() || '',
+      phone: data.phone,
       topic: data.topic.trim(),
       message: data.message.trim(),
       status: 'new',
@@ -42,12 +43,23 @@ class ContactService {
     };
   }
 
-  async getAllContacts(): Promise<{ success: boolean; count: number; data: ContactDocument[] }> {
+  async getAllContacts(): Promise<ContactListResponse> {
     const contacts = await contactRepository.findAll();
     return {
       success: true,
       count: contacts.length,
       data: contacts,
+    };
+  }
+
+  async deleteContact(id: string): Promise<ContactResponse> {
+    const contact = await contactRepository.deleteById(id);
+    if (!contact) {
+      throw ApiError.notFound('Contact not found');
+    }
+    return {
+      success: true,
+      message: 'Contact deleted successfully',
     };
   }
 }
