@@ -151,7 +151,7 @@ export default function Contact() {
           <div className="contact__map">
             <iframe
               title="Ohayo Educational Institute location on Google Maps"
-              src="https://maps.google.com/?q=Ohayo+Educational+Institute+Newroad+Pokhara"
+              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3515.4877763888844!2d83.98486067527331!3d28.22287107589132!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x399595203ad8c1fb%3A0x7ae9728b3ec2d2c8!2sOhayo%20Educational%20Institute%20Pvt.%20Ltd.!5e0!3m2!1sen!2snp!4v1796025917749!5m2!1sen!2snp"
               width="100%"
               height="100%"
               style={{ border: 0 }}

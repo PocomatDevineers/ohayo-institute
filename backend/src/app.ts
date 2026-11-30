@@ -14,7 +14,7 @@ import { swaggerSpec } from './docs/swagger.js';
 
 import healthRoutes from './health/health.routes.js';
 import serviceRoutes from './modules/services/service.routes.js';
-import courseRoutes from './modules/courses/course.routes.js';
+
 import blogRoutes from './modules/blogs/blog.routes.js';
 import testimonialRoutes from './modules/testimonials/testimonial.routes.js';
 import contactRoutes from './modules/contact/contact.routes.js';
@@ -60,7 +60,7 @@ app.use('/api/admin', strictRateLimit, adminRoutes);
 // API Routes with specific rate limits
 app.use('/api/contact', contactRateLimit, contactRoutes);
 app.use('/api/services', serviceRoutes);
-app.use('/api/courses', courseRoutes);
+
 app.use('/api/blogs', blogRoutes);
 app.use('/api/testimonials', testimonialRoutes);
 

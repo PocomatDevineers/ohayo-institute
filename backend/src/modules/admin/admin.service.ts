@@ -6,6 +6,7 @@ import jwt from 'jsonwebtoken';
 import ms from 'ms';
 
 class AdminService {
+
   generateTokens(payload: Omit<TokenPayload, 'type'>): JwtTokens {
     const accessToken = jwt.sign(
       { ...payload, type: 'access' },
@@ -127,6 +128,8 @@ class AdminService {
       path: '/',
     };
   }
+
+  
 }
 
 export const adminService = new AdminService();

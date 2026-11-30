@@ -1,6 +1,6 @@
 import { testimonialRepository } from './testimonial.repository.js';
 import { TestimonialDocument, TestimonialResponse } from './testimonial.types.js';
-import { testimonialsData } from '../../seed/seedData.js';
+
 
 class TestimonialService {
   async getAllTestimonials(): Promise<TestimonialResponse> {
@@ -13,7 +13,7 @@ class TestimonialService {
       // Fall back to seed data
     }
 
-    return { success: true, count: testimonialsData.length, data: testimonialsData as unknown as TestimonialDocument[] };
+   
   }
 }
 

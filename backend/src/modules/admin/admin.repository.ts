@@ -8,7 +8,7 @@ class AdminRepository {
   }
 
   async findByEmail(email: string): Promise<AdminDocument | null> {
-    return (Admin as any).findOne({ email: email.toLowerCase() }).select('+password').lean().exec();
+    return (Admin as any).findOne({ email: email.toLowerCase() }).select('+password').exec();
   }
 
   async findById(id: string): Promise<AdminDocument | null> {

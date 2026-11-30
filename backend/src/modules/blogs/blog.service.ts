@@ -1,6 +1,6 @@
 import { blogRepository } from './blog.repository.js';
 import { BlogDocument, BlogResponse, CreateBlogInput, UpdateBlogInput } from './blog.types.js';
-import { blogsData } from '../../seed/seedData.js';
+
 import { ApiError } from '../../middleware/error.middleware.js';
 
 class BlogService {
@@ -15,11 +15,7 @@ class BlogService {
       // Fall back to seed data
     }
 
-    const filtered = type
-      ? blogsData.filter((b) => b.type === type)
-      : blogsData;
-
-    return { success: true, count: filtered.length, data: filtered as unknown as BlogDocument[] };
+    
   }
 
   async getBlogById(id: string): Promise<BlogResponse> {
@@ -32,16 +28,8 @@ class BlogService {
       // Fall back to seed data
     }
 
-    const fallback = blogsData.find((b, i) => b._id === id || String(i + 1) === id);
-    if (!fallback) {
-      return {
-        success: false,
-        message: 'Blog post not found',
-        data: [] as BlogDocument[],
-      };
-    }
-
-    return { success: true, data: fallback as BlogDocument };
+    
+   
   }
 
   async createBlog(data: CreateBlogInput): Promise<BlogResponse> {
