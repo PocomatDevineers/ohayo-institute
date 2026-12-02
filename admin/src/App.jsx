@@ -4,6 +4,7 @@ import Login from './pages/Login.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import GalleryManager from './pages/GalleryManager.jsx'
 import BlogManager from './pages/BlogManager.jsx'
+import TestimonialManager from './pages/TestimonialManager.jsx'
 import Toast from './components/Toast.jsx'
 import './styles/admin.css'
 
@@ -41,6 +42,8 @@ export default function App() {
         return 'Gallery & Photo Management'
       case 'blogs':
         return 'Blog Articles Management'
+      case 'testimonials':
+        return 'Student Feedback Management'
       default:
         return 'Admin Dashboard'
     }
@@ -98,6 +101,17 @@ export default function App() {
               <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
             </svg>
             <span>Blog Articles</span>
+          </button>
+
+          <button
+            type="button"
+            className={`nav-item ${activeTab === 'testimonials' ? 'active' : ''}`}
+            onClick={() => setActiveTab('testimonials')}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            <span>Student Feedback</span>
           </button>
 
           <div className="nav-section-title" style={{ marginTop: '16px' }}>Public Website</div>
@@ -166,6 +180,7 @@ export default function App() {
           {activeTab === 'dashboard' && <Dashboard setActiveTab={setActiveTab} />}
           {activeTab === 'gallery' && <GalleryManager showToast={showToast} />}
           {activeTab === 'blogs' && <BlogManager showToast={showToast} />}
+          {activeTab === 'testimonials' && <TestimonialManager showToast={showToast} />}
         </div>
       </main>
 

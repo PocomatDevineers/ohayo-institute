@@ -2,10 +2,30 @@
 import { useParams, Link, Navigate } from 'react-router-dom'
 import { getServiceBySlug, services, processSteps } from '../data/services.js'
 import { fetchServiceBySlug } from '../api/servicesApi.js'
-import { serviceHeroBackdrop } from '../assets/index.js'
-import Services from '../components/Services.jsx'
+import { serviceHeroBackdrop, serviceCounselingPhoto } from '../assets/index.js'
+import Services, { ServiceIcon } from '../components/Services.jsx'
 import CallToAction from '../components/CallToAction.jsx'
 import './ServiceDetail.css'
+
+function CheckCircleIcon({ color = '#2da8d2' }) {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{ flexShrink: 0 }}
+    >
+      <circle cx="12" cy="12" r="10" fill={color} fillOpacity="0.12" />
+      <polyline points="8.5 12.5 11 15 16 9.5" />
+    </svg>
+  )
+}
 
 export default function ServiceDetail() {
   const { slug } = useParams()
@@ -18,7 +38,11 @@ export default function ServiceDetail() {
 
     fetchServiceBySlug(slug).then((data) => {
       if (mounted && data) {
-        setService(data)
+        setService((prev) => ({
+          ...local,
+          ...data,
+          heroImage: local?.heroImage || data.heroImage,
+        }))
       }
     })
     return () => {
@@ -43,7 +67,7 @@ export default function ServiceDetail() {
             <span className="service-hero__title-accent">Services</span> Under One Roof
           </h1>
           <p className="service-hero__lead">
-            From your first counselling session to landing in Japan â€” Ohayo provides every service
+            From your first counselling session to landing in Japan — Ohayo provides every service
             you need with expert guidance and a 98% visa success rate.
           </p>
 
@@ -54,7 +78,8 @@ export default function ServiceDetail() {
                 to={`/services/${s.slug}`}
                 className={`service-hero__pill ${s.slug === service.slug ? 'is-active' : ''}`}
               >
-                {s.name}
+                <ServiceIcon slug={s.slug} size={17} />
+                <span>{s.name}</span>
               </Link>
             ))}
           </nav>
@@ -65,7 +90,8 @@ export default function ServiceDetail() {
         <div className="container service-body__grid">
           <div className="service-body__copy">
             <span className="service-body__badge" style={{ background: service.badgeBg, color: service.badgeText }}>
-              {service.name}
+              <ServiceIcon slug={service.slug} size={16} />
+              <span>{service.name}</span>
             </span>
             <h2>{service.headline}</h2>
             <p className="service-body__description">{service.description}</p>
@@ -74,7 +100,7 @@ export default function ServiceDetail() {
             <ul className="service-body__included">
               {service.included?.map((item, i) => (
                 <li key={`${item}-${i}`}>
-                  <img src={service.checkIcon} alt="" aria-hidden="true" />
+                  <CheckCircleIcon color={service.accent} />
                   <span>{item}</span>
                 </li>
               ))}
@@ -90,21 +116,16 @@ export default function ServiceDetail() {
 
           <div className="service-body__side">
             <div className="service-body__photo">
-              <img src={service.heroImage} alt="" />
+              <img
+                src={service.heroImage || serviceCounselingPhoto}
+                alt={service.heroLabel || service.name}
+                onError={(e) => {
+                  e.currentTarget.src = serviceCounselingPhoto
+                }}
+              />
               <div className="service-body__photo-overlay">
                 <p className="service-body__photo-title">{service.heroLabel}</p>
                 <p className="service-body__photo-tagline">{service.heroTagline}</p>
-              </div>
-            </div>
-
-            <div className="service-body__facts">
-              <div className="service-body__fact">
-                <p className="service-body__fact-label">{service.factOne?.label}</p>
-                <p className="service-body__fact-value">{service.factOne?.value}</p>
-              </div>
-              <div className="service-body__fact">
-                <p className="service-body__fact-label">{service.factTwo?.label}</p>
-                <p className="service-body__fact-value">{service.factTwo?.value}</p>
               </div>
             </div>
           </div>
@@ -130,4 +151,3 @@ export default function ServiceDetail() {
     </div>
   )
 }
-

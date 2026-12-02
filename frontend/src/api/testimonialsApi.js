@@ -29,7 +29,7 @@ export const fallbackTestimonials = [
     name: 'Ritik Gurung',
     avatar: avatarFour,
     quote:
-      'Excellent consultancy service â€” professional, responsive and very helpful throughout the visa process. Highly recommended.',
+      'Excellent consultancy service — professional, responsive and very helpful throughout the visa process. Highly recommended.',
   },
 ]
 

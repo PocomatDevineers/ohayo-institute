@@ -158,3 +158,30 @@ export const contactApi = {
     return await request('/contact')
   },
 }
+
+// Student Feedback / Testimonials API (CRUD)
+export const testimonialsApi = {
+  getAll: async () => {
+    return await request('/testimonials')
+  },
+  getById: async (id) => {
+    return await request(`/testimonials/${id}`)
+  },
+  create: async (testimonialData) => {
+    return await request('/testimonials', {
+      method: 'POST',
+      body: JSON.stringify(testimonialData),
+    })
+  },
+  update: async (id, testimonialData) => {
+    return await request(`/testimonials/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(testimonialData),
+    })
+  },
+  delete: async (id) => {
+    return await request(`/testimonials/${id}`, {
+      method: 'DELETE',
+    })
+  },
+}

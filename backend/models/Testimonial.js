@@ -9,15 +9,19 @@ const testimonialSchema = new mongoose.Schema(
     },
     avatar: {
       type: String,
+      trim: true,
       default: '',
     },
     quote: {
       type: String,
       required: [true, 'Quote text is required'],
+      trim: true,
     },
     rating: {
       type: Number,
       default: 5,
+      min: 1,
+      max: 5,
     },
     order: {
       type: Number,

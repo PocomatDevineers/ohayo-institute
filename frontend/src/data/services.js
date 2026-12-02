@@ -1,5 +1,8 @@
 ﻿import {
   serviceCounselingPhoto,
+  serviceDocumentationPhoto,
+  serviceLanguagePhoto,
+  serviceVisaPhoto,
   serviceIconCheck,
   serviceIconVisaCheck,
   serviceIconLanguageCheck,
@@ -10,13 +13,6 @@
  *  - the "Our Services" cards on the homepage and service pages
  *  - the Services dropdown in the navbar
  *  - the /services/:slug detail page
- *
- * Note on "documentation": the Figma file only included a detail
- * frame for Counseling, Language Class and Visa Processing. The
- * Documentation copy below is written to match the same template
- * and the homepage's existing card copy, so the 4th nav item has
- * somewhere to go - it wasn't pulled from a dedicated Figma frame
- * the way the other three were.
  */
 export const services = [
   {
@@ -30,10 +26,10 @@ export const services = [
     badgeText: '#2289ae',
     heroImage: serviceCounselingPhoto,
     heroLabel: 'Academic Counselling',
-    heroTagline: 'Find the right path to Japan â€” personalized just for you.',
-    headline: 'Find the right path to Japan â€” personalized just for you.',
+    heroTagline: 'Find the right path to Japan — personalized just for you.',
+    headline: 'Find the right path to Japan — personalized just for you.',
     description:
-      'Our expert counsellors work one-on-one with each student to understand their academic background, interests, financial situation, and career goals â€” then map out the most suitable Japanese school or university pathway.',
+      'Our expert counsellors work one-on-one with each student to understand their academic background, interests, financial situation, and career goals — then map out the most suitable Japanese school or university pathway.',
     included: [
       'Complete document checklist and guidance',
       'Bank statement and financial document review',
@@ -45,8 +41,6 @@ export const services = [
       'Post-approval pre-departure briefing',
     ],
     checkIcon: serviceIconCheck,
-    factOne: { label: 'First session', value: 'FREE' },
-    factTwo: { label: 'Duration', value: '60â€“90 min per session' },
   },
   {
     slug: 'documentation',
@@ -57,12 +51,12 @@ export const services = [
     cardHeader: 'linear-gradient(135deg, #d4214a, #981b3f)',
     badgeBg: '#fde2e7',
     badgeText: '#c81e4a',
-    heroImage: serviceCounselingPhoto,
+    heroImage: serviceDocumentationPhoto,
     heroLabel: 'Documentation Support',
     heroTagline: 'Every document, checked and translated before it leaves our office.',
     headline: 'Paperwork handled properly, the first time.',
     description:
-      'From transcripts and certificates to certified translations, our documentation team prepares and verifies every paper your chosen school or the embassy will ask for â€” so nothing comes back to you as a rejection.',
+      'From transcripts and certificates to certified translations, our documentation team prepares and verifies every paper your chosen school or the embassy will ask for — so nothing comes back to you as a rejection.',
     included: [
       'Academic transcript and certificate compilation',
       'Certified Japanese translation of documents',
@@ -74,36 +68,32 @@ export const services = [
       'Copies and digital backups for your records',
     ],
     checkIcon: serviceIconCheck,
-    factOne: { label: 'Turnaround', value: '5â€“10 working days' },
-    factTwo: { label: 'Includes', value: 'Certified translation' },
   },
   {
     slug: 'language-class',
     name: 'Language Class',
-    shortBody: 'From zero to JLPT N1 â€” structured, proven, and fun.',
+    shortBody: 'From zero to JLPT N1 — structured, proven, and fun.',
     accent: '#818cf8',
     cardHeader: 'linear-gradient(70deg, #473ebc 30%, #37338b 65%)',
     badgeBg: '#ede9fe',
     badgeText: '#5b52c9',
-    heroImage: serviceCounselingPhoto,
+    heroImage: serviceLanguagePhoto,
     heroLabel: 'Japanese Language Classes',
-    heroTagline: 'From zero to JLPT N1 â€” structured, proven, and fun.',
-    headline: 'From zero to JLPT N1 â€” structured, proven, and fun.',
+    heroTagline: 'From zero to JLPT N1 — structured, proven, and fun.',
+    headline: 'From zero to JLPT N1 — structured, proven, and fun.',
     description:
-      'Our Japanese language program is meticulously structured around the JLPT framework. Whether you are a complete beginner or aiming for N1 mastery, our experienced instructors â€” including native Japanese teachers â€” guide you through every level with clarity and enthusiasm.',
+      'Our Japanese language program is meticulously structured around the JLPT framework. Whether you are a complete beginner or aiming for N1 mastery, our experienced instructors — including native Japanese teachers — guide you through every level with clarity and enthusiasm.',
     included: [
-      'JLPT N5 through N1 â€” all levels covered',
+      'JLPT N5 through N1 — all levels covered',
       'Small batch sizes (max 15 students per class)',
       'Morning, afternoon, and evening batches',
       'Native Japanese instructors for advanced levels',
       'Recorded class sessions for review',
       'Speaking labs and conversation practice',
       'Regular mock tests and JLPT exam preparation',
-      'Regular mock tests and JLPT exam preparation',
+      'Study materials and kanji practice sheets included',
     ],
     checkIcon: serviceIconLanguageCheck,
-    factOne: { label: 'Fee', value: 'NPR 8,000 â€“ 14,000/mo' },
-    factTwo: { label: 'Duration', value: 'N5: 3 months â†’ N1: 8 months' },
   },
   {
     slug: 'visa-processing',
@@ -114,12 +104,12 @@ export const services = [
     cardHeader: 'linear-gradient(135deg, #c46a10, #a25015)',
     badgeBg: '#fcf7c1',
     badgeText: '#a45f0a',
-    heroImage: serviceCounselingPhoto,
+    heroImage: serviceVisaPhoto,
     heroLabel: 'Visa Processing',
-    heroTagline: '98% visa success rate â€” we leave nothing to chance.',
-    headline: '98% visa success rate â€” we leave nothing to chance.',
+    heroTagline: '98% visa success rate — we leave nothing to chance.',
+    headline: '98% visa success rate — we leave nothing to chance.',
     description:
-      'Our visa processing team has handled hundreds of student visa applications to Japan with a 98% success rate. We manage the entire process â€” from document collection and review to embassy submission and tracking â€” so you can focus on preparing for your new life in Japan.',
+      'Our visa processing team has handled hundreds of student visa applications to Japan with a 98% success rate. We manage the entire process — from document collection and review to embassy submission and tracking — so you can focus on preparing for your new life in Japan.',
     included: [
       'Complete document checklist and guidance',
       'Bank statement and financial document review',
@@ -131,8 +121,6 @@ export const services = [
       'Post-approval pre-departure briefing',
     ],
     checkIcon: serviceIconVisaCheck,
-    factOne: { label: 'Included in', value: 'Full package' },
-    factTwo: { label: 'Duration', value: '4â€“8 weeks processing time' },
   },
 ]
 
@@ -158,7 +146,6 @@ export const processSteps = [
   {
     number: '04',
     title: 'Approval & Brief',
-    body: 'Receive your visa and attend our pre-departure orientation.',
+    body: 'Collect your visa and attend our pre-departure briefing.',
   },
 ]
-

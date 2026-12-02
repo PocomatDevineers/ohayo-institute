@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react'
-import { galleryApi, blogsApi, healthApi, contactApi } from '../api/apiClient.js'
+import { galleryApi, blogsApi, healthApi, contactApi, testimonialsApi } from '../api/apiClient.js'
 
 export default function Dashboard({ setActiveTab }) {
   const [stats, setStats] = useState({
     galleryCount: 0,
     blogsCount: 0,
     contactCount: 0,
+    feedbackCount: 0,
     dbStatus: 'Connecting...',
     healthMsg: '',
   })
@@ -18,21 +19,24 @@ export default function Dashboard({ setActiveTab }) {
     async function loadData() {
       try {
         setLoading(true)
-        const [galRes, blogRes, healthRes, contactRes] = await Promise.all([
+        const [galRes, blogRes, healthRes, contactRes, testRes] = await Promise.all([
           galleryApi.getAll().catch(() => ({ data: [] })),
           blogsApi.getAll().catch(() => ({ data: [] })),
           healthApi.check().catch(() => ({ database: 'Offline' })),
           contactApi.getAll().catch(() => ({ data: [] })),
+          testimonialsApi.getAll().catch(() => ({ data: [] })),
         ])
 
         const galleryItems = galRes.data || []
         const blogItems = blogRes.data || []
         const contactItems = contactRes.data || []
+        const testimonialItems = testRes.data || []
 
         setStats({
           galleryCount: galleryItems.length,
           blogsCount: blogItems.length,
           contactCount: contactItems.length,
+          feedbackCount: testimonialItems.length,
           dbStatus: healthRes.database || 'Active',
           healthMsg: healthRes.message || 'API healthy',
         })
@@ -75,6 +79,14 @@ export default function Dashboard({ setActiveTab }) {
           >
             Manage Blogs
           </button>
+          <button
+            type="button"
+            className="btn-add"
+            style={{ background: '#8b5cf6' }}
+            onClick={() => setActiveTab('testimonials')}
+          >
+            Student Feedback
+          </button>
         </div>
       </div>
 
@@ -116,6 +128,18 @@ export default function Dashboard({ setActiveTab }) {
           <div className="stat-info">
             <p>Student Inquiries</p>
             <h3>{loading ? '...' : stats.contactCount}</h3>
+          </div>
+        </div>
+
+        <div className="stat-card" style={{ cursor: 'pointer' }} onClick={() => setActiveTab('testimonials')}>
+          <div className="stat-icon purple">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+          </div>
+          <div className="stat-info">
+            <p>Student Feedbacks</p>
+            <h3>{loading ? '...' : stats.feedbackCount}</h3>
           </div>
         </div>
       </div>
