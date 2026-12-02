@@ -229,7 +229,10 @@ export default function Footer() {
           </ul>
         </div>
 
-        <p className="footer__copyright">@ 2026 ohayo.edu.np-All rights reserved.</p>
+        <p className="footer__copyright">
+          @ 2026 ohayo.edu.np-All rights reserved.
+          <span style={{ margin: '0 8px', opacity: 0.5 }}></span>
+        </p>
       </div>
     </footer>
   )

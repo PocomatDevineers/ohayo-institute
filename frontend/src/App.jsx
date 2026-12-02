@@ -8,6 +8,7 @@ import Blog from './pages/Blog.jsx'
 import Gallery from './pages/Gallery.jsx'
 import Contact from './pages/Contact.jsx'
 import ServiceDetail from './pages/ServiceDetail.jsx'
+import AdminRedirect from './pages/AdminRedirect.jsx'
 import NotFound from './pages/NotFound.jsx'
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/services/:slug" element={<ServiceDetail />} />
+          <Route path="/admin" element={<AdminRedirect />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
