@@ -1,4 +1,4 @@
-const API_BASE_URL = '/api'
+const API_BASE_URL =`${import.meta.env.VITE_API_URL}/api`
 
 export function getToken() {
   return localStorage.getItem('ohayo_admin_token')
@@ -17,6 +17,8 @@ export function removeToken() {
 }
 
 async function request(endpoint, options = {}) {
+
+  console.log(API_BASE_URL)
   const token = getToken()
   const headers = {
     ...options.headers,
