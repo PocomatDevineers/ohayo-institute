@@ -38,15 +38,12 @@ export const loginAdmin = async (req, res) => {
     if (isDbConnected()) {
       try {
         let user = null
-        let isFromAdminsCollection = false
 
-        // Query User model with regex for case-insensitive match
         const queryUser = User.findOne({
           email: { $regex: new RegExp(`^${cleanEmail}$`, 'i') },
         })
         user = await withTimeout(queryUser, 5000)
 
-        // If not in 'users', check 'admins' collection in Atlas
         if (!user && mongoose.connection.db) {
           const queryAdmin = mongoose.connection.db.collection('admins').findOne({
             email: { $regex: new RegExp(`^${cleanEmail}$`, 'i') },
@@ -54,11 +51,9 @@ export const loginAdmin = async (req, res) => {
           const adminDoc = await withTimeout(queryAdmin, 5000)
           if (adminDoc) {
             user = adminDoc
-            isFromAdminsCollection = true
           }
         }
 
-        // If user found in database, verify password
         if (user && user.password) {
           let isMatch = false
           try {
@@ -87,7 +82,7 @@ export const loginAdmin = async (req, res) => {
       }
     }
 
-    // 2. Direct check for official admin credentials
+    // 2. Direct check for official admin credentials when offline
     if (cleanEmail === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
       const token = generateToken(DEFAULT_ADMIN._id, 'admin')
       return res.json({

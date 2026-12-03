@@ -121,13 +121,25 @@ export default function Contact() {
 
   const update = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
 
+  const updatePhone = (e) => {
+    const digits = e.target.value.replace(/\D/g, '').slice(0, 10)
+    setForm((f) => ({ ...f, phone: digits }))
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setStatus('submitting')
     setResponseMsg('')
 
+    const phoneDigits = String(form.phone || '').replace(/\D/g, '')
+    if (phoneDigits.length !== 10) {
+      setStatus('error')
+      setResponseMsg('Phone number must be exactly 10 digits.')
+      return
+    }
+
     try {
-      const res = await submitContactForm(form)
+      const res = await submitContactForm({ ...form, phone: phoneDigits })
       setStatus('success')
       setResponseMsg(res.message || 'Thanks! Your inquiry has been submitted successfully.')
       setForm(initialForm)
@@ -271,7 +283,17 @@ export default function Contact() {
 
             <label>
               Phone Number
-              <input type="tel" value={form.phone} onChange={update('phone')} />
+              <input
+                type="tel"
+                inputMode="numeric"
+                required
+                minLength={10}
+                maxLength={10}
+                pattern="[0-9]{10}"
+                title="Phone number must be valid"
+                value={form.phone}
+                onChange={updatePhone}
+              />
             </label>
 
             <label>

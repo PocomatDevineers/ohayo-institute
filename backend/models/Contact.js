@@ -21,8 +21,9 @@ const contactSchema = new mongoose.Schema(
     },
     phone: {
       type: String,
+      required: [true, 'Phone number is required'],
       trim: true,
-      default: '',
+      match: [/^\d{10}$/, 'Phone number must be exactly 10 digits'],
     },
     topic: {
       type: String,

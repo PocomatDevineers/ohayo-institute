@@ -159,6 +159,11 @@ export const contactApi = {
   getAll: async () => {
     return await request('/contact')
   },
+  delete: async (id) => {
+    return await request(`/contact/${id}`, {
+      method: 'DELETE',
+    })
+  },
 }
 
 // Student Feedback / Testimonials API (CRUD)

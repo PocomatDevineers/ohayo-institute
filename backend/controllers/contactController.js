@@ -1,3 +1,4 @@
+import mongoose from 'mongoose'
 import Contact from '../models/Contact.js'
 import { isDbConnected } from '../config/db.js'
 import { sendContactEmail } from '../utils/sendEmail.js'
@@ -15,7 +16,15 @@ export const createContact = async (req, res, next) => {
     if (!firstName || !lastName || !email || !topic || !message) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide all required fields: firstName, lastName, email, topic, message',
+        message: 'Please provide all required fields: firstName, lastName, email, phone, topic, message',
+      })
+    }
+
+    const cleanPhone = String(phone || '').replace(/[\s-]/g, '').trim()
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Phone number must be exactly 10 digits',
       })
     }
 
@@ -23,7 +32,7 @@ export const createContact = async (req, res, next) => {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       email: email.trim(),
-      phone: (phone || '').trim(),
+      phone: cleanPhone,
       topic: topic.trim(),
       message: message.trim(),
       status: 'new',
@@ -65,6 +74,32 @@ export const getContacts = async (req, res, next) => {
     } else {
       return res.json({ success: true, count: fallbackContacts.length, data: fallbackContacts })
     }
+  } catch (error) {
+    next(error)
+  }
+}
+
+// @desc    Delete a contact inquiry
+// @route   DELETE /api/contact/:id
+// @access  Private (Admin only)
+export const deleteContact = async (req, res, next) => {
+  try {
+    const { id } = req.params
+
+    if (isDbConnected() && mongoose.Types.ObjectId.isValid(id)) {
+      const deleted = await Contact.findByIdAndDelete(id)
+      if (deleted) {
+        return res.json({ success: true, message: 'Student inquiry removed successfully' })
+      }
+    }
+
+    const index = fallbackContacts.findIndex((item) => String(item._id) === id)
+    if (index === -1) {
+      return res.status(404).json({ success: false, message: 'Student inquiry not found' })
+    }
+
+    fallbackContacts.splice(index, 1)
+    return res.json({ success: true, message: 'Student inquiry removed successfully' })
   } catch (error) {
     next(error)
   }
