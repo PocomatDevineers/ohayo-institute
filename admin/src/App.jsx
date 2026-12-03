@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard.jsx'
 import GalleryManager from './pages/GalleryManager.jsx'
 import BlogManager from './pages/BlogManager.jsx'
 import TestimonialManager from './pages/TestimonialManager.jsx'
+import InquiryManager from './pages/InquiryManager.jsx'
 import Toast from './components/Toast.jsx'
 import './styles/admin.css'
 
@@ -44,6 +45,8 @@ export default function App() {
         return 'Blog Articles Management'
       case 'testimonials':
         return 'Student Feedback Management'
+      case 'inquiries':
+        return 'Student Inquiries Management'
       default:
         return 'Admin Dashboard'
     }
@@ -114,6 +117,18 @@ export default function App() {
             <span>Student Feedback</span>
           </button>
 
+          <button
+            type="button"
+            className={`nav-item ${activeTab === 'inquiries' ? 'active' : ''}`}
+            onClick={() => setActiveTab('inquiries')}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+              <polyline points="22,6 12,13 2,6" />
+            </svg>
+            <span>Student Inquiries</span>
+          </button>
+
           <div className="nav-section-title" style={{ marginTop: '16px' }}>Public Website</div>
 
           <a
@@ -177,10 +192,11 @@ export default function App() {
         </header>
 
         <div className="admin-content">
-          {activeTab === 'dashboard' && <Dashboard setActiveTab={setActiveTab} />}
+          {activeTab === 'dashboard' && <Dashboard setActiveTab={setActiveTab} showToast={showToast} />}
           {activeTab === 'gallery' && <GalleryManager showToast={showToast} />}
           {activeTab === 'blogs' && <BlogManager showToast={showToast} />}
           {activeTab === 'testimonials' && <TestimonialManager showToast={showToast} />}
+          {activeTab === 'inquiries' && <InquiryManager showToast={showToast} />}
         </div>
       </main>
 

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import { galleryApi, blogsApi, healthApi, contactApi, testimonialsApi } from '../api/apiClient.js'
+import Modal from '../components/Modal.jsx'
 
-export default function Dashboard({ setActiveTab }) {
+export default function Dashboard({ setActiveTab, showToast }) {
   const [stats, setStats] = useState({
     galleryCount: 0,
     blogsCount: 0,
@@ -14,44 +15,62 @@ export default function Dashboard({ setActiveTab }) {
   const [recentBlogs, setRecentBlogs] = useState([])
   const [recentContacts, setRecentContacts] = useState([])
   const [loading, setLoading] = useState(true)
+  const [deletingContact, setDeletingContact] = useState(null)
+  const [deletingSubmitting, setDeletingSubmitting] = useState(false)
+
+  const loadData = async () => {
+    try {
+      setLoading(true)
+      const [galRes, blogRes, healthRes, contactRes, testRes] = await Promise.all([
+        galleryApi.getAll().catch(() => ({ data: [] })),
+        blogsApi.getAll().catch(() => ({ data: [] })),
+        healthApi.check().catch(() => ({ database: 'Offline' })),
+        contactApi.getAll().catch(() => ({ data: [] })),
+        testimonialsApi.getAll().catch(() => ({ data: [] })),
+      ])
+
+      const galleryItems = galRes.data || []
+      const blogItems = blogRes.data || []
+      const contactItems = contactRes.data || []
+      const testimonialItems = testRes.data || []
+
+      setStats({
+        galleryCount: galleryItems.length,
+        blogsCount: blogItems.length,
+        contactCount: contactItems.length,
+        feedbackCount: testimonialItems.length,
+        dbStatus: healthRes.database || 'Active',
+        healthMsg: healthRes.message || 'API healthy',
+      })
+
+      setRecentGallery(galleryItems.slice(0, 4))
+      setRecentBlogs(blogItems.slice(0, 3))
+      setRecentContacts(contactItems.slice(0, 5))
+    } catch (err) {
+      console.error('Error fetching dashboard stats:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        setLoading(true)
-        const [galRes, blogRes, healthRes, contactRes, testRes] = await Promise.all([
-          galleryApi.getAll().catch(() => ({ data: [] })),
-          blogsApi.getAll().catch(() => ({ data: [] })),
-          healthApi.check().catch(() => ({ database: 'Offline' })),
-          contactApi.getAll().catch(() => ({ data: [] })),
-          testimonialsApi.getAll().catch(() => ({ data: [] })),
-        ])
-
-        const galleryItems = galRes.data || []
-        const blogItems = blogRes.data || []
-        const contactItems = contactRes.data || []
-        const testimonialItems = testRes.data || []
-
-        setStats({
-          galleryCount: galleryItems.length,
-          blogsCount: blogItems.length,
-          contactCount: contactItems.length,
-          feedbackCount: testimonialItems.length,
-          dbStatus: healthRes.database || 'Active',
-          healthMsg: healthRes.message || 'API healthy',
-        })
-
-        setRecentGallery(galleryItems.slice(0, 4))
-        setRecentBlogs(blogItems.slice(0, 3))
-        setRecentContacts(contactItems.slice(0, 5))
-      } catch (err) {
-        console.error('Error fetching dashboard stats:', err)
-      } finally {
-        setLoading(false)
-      }
-    }
     loadData()
   }, [])
+
+  const handleConfirmDeleteContact = async () => {
+    if (!deletingContact?._id) return
+    try {
+      setDeletingSubmitting(true)
+      const res = await contactApi.delete(deletingContact._id)
+      showToast?.(res.message || 'Student inquiry removed successfully!')
+      setDeletingContact(null)
+      await loadData()
+    } catch (err) {
+      showToast?.(err.message || 'Failed to remove student inquiry', 'error')
+    } finally {
+      setDeletingSubmitting(false)
+    }
+  }
 
   return (
     <div>
@@ -118,7 +137,7 @@ export default function Dashboard({ setActiveTab }) {
           </div>
         </div>
 
-        <div className="stat-card">
+        <div className="stat-card" style={{ cursor: 'pointer' }} onClick={() => setActiveTab('inquiries')}>
           <div className="stat-icon" style={{ background: '#ecfdf5', color: '#059669' }}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
@@ -250,16 +269,25 @@ export default function Dashboard({ setActiveTab }) {
 
       {/* Recent Contact Inquiries */}
       <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '20px', marginTop: '24px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', gap: '12px', flexWrap: 'wrap' }}>
           <div>
             <h3 style={{ fontSize: '16px', fontWeight: '700', margin: 0 }}>Recent Student Inquiries</h3>
             <p style={{ fontSize: '12px', color: '#64748b', margin: '4px 0 0 0' }}>
               Messages submitted via the public Contact form. Also forwarded to <strong>aptcodex@gmail.com</strong>.
             </p>
           </div>
-          <span style={{ fontSize: '12px', background: '#ecfdf5', color: '#059669', padding: '4px 10px', borderRadius: '999px', fontWeight: '600' }}>
-            {recentContacts.length} Latest Inquiries
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span style={{ fontSize: '12px', background: '#ecfdf5', color: '#059669', padding: '4px 10px', borderRadius: '999px', fontWeight: '600' }}>
+              {recentContacts.length} Latest Inquiries
+            </span>
+            <button
+              type="button"
+              className="filter-chip"
+              onClick={() => setActiveTab('inquiries')}
+            >
+              View All &rarr;
+            </button>
+          </div>
         </div>
 
         {recentContacts.length === 0 ? (
@@ -275,6 +303,7 @@ export default function Dashboard({ setActiveTab }) {
                   <th style={{ padding: '10px 12px' }}>Student</th>
                   <th style={{ padding: '10px 12px' }}>Topic</th>
                   <th style={{ padding: '10px 12px' }}>Message</th>
+                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -300,6 +329,20 @@ export default function Dashboard({ setActiveTab }) {
                         {c.message}
                       </p>
                     </td>
+                    <td style={{ padding: '12px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      <button
+                        type="button"
+                        className="btn-card-action danger"
+                        style={{ display: 'inline-flex', padding: '5px 10px' }}
+                        onClick={() => setDeletingContact(c)}
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <polyline points="3 6 5 6 21 6" />
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                        </svg>
+                        Remove
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -307,6 +350,38 @@ export default function Dashboard({ setActiveTab }) {
           </div>
         )}
       </div>
+
+      <Modal
+        isOpen={Boolean(deletingContact)}
+        onClose={() => !deletingSubmitting && setDeletingContact(null)}
+        title="Confirm Inquiry Removal"
+        maxWidth="440px"
+      >
+        <p style={{ color: '#475569', fontSize: '14px', marginBottom: '20px' }}>
+          Are you sure you want to remove the inquiry from{' '}
+          <strong>{deletingContact ? `${deletingContact.firstName} ${deletingContact.lastName}` : 'this student'}</strong>?
+          This action cannot be undone.
+        </p>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => setDeletingContact(null)}
+            disabled={deletingSubmitting}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn-card-action danger"
+            style={{ padding: '8px 16px', fontWeight: '700' }}
+            onClick={handleConfirmDeleteContact}
+            disabled={deletingSubmitting}
+          >
+            {deletingSubmitting ? 'Removing...' : 'Yes, Remove'}
+          </button>
+        </div>
+      </Modal>
     </div>
   )
 }

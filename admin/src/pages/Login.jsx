@@ -38,7 +38,7 @@ export default function Login() {
             </svg>
           </div>
           <h1>Ohayo Institute Admin</h1>
-          <p>Sign in to manage gallery, photos, and blog updates</p>
+          <p>Sign in to manage gallery, photos, blogs, and student feedback</p>
         </div>
 
         {error && <div className="alert-error">{error}</div>}
