@@ -243,7 +243,7 @@ export default function Navbar() {
           {/* Desktop CTA */}
           <Link
             to="/contact"
-            className="hidden shrink-0 items-center gap-2 rounded-full bg-[#193746] px-5 py-3 text-[12px] font-semibold tracking-wide text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#244B5E] hover:shadow-md xl:inline-flex"
+            className="hidden premium-button premium-button--primary xl:inline-flex"
           >
             Book Counselling
 
