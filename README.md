@@ -1,171 +1,236 @@
-# Ohayo Educational Institute — Full MERN Stack Application
+# Ohayo Educational Institute - Full Stack Application
 
-A full-stack **MERN (MongoDB, Express.js, React, Node.js)** implementation of the Ohayo Educational Institute website.
+## Overview
 
----
+A complete MERN (MongoDB, Express, React, Node.js) stack application for Ohayo Educational Institute, a Japanese language school. This application manages courses, services, galleries, blogs, testimonials, and contact inquiries with a professional admin panel.
 
-## 🏗️ Architectural Overview
+## Architecture
 
-```text
-mern-ohayo-institute/
-├── backend/                     # Node.js + Express + MongoDB REST API
-│   ├── config/
-│   │   └── db.js                # Resilient Mongoose MongoDB connection & fallback handler
-│   ├── controllers/             # Business logic controllers
-│   │   ├── blogController.js    # Blog query & filtering logic
-│   │   ├── contactController.js # Contact form submission & leads management
-│   │   ├── courseController.js  # Japanese language course data
-│   │   ├── serviceController.js # Educational services logic (slug-based)
-│   │   └── testimonialController.js # Student feedback management
-│   ├── middleware/
-│   │   └── errorHandler.js      # Centralized 404 & 500 error handling
-│   ├── models/                  # Mongoose Schemas & Models
-│   │   ├── Blog.js              # Blog article schema
-│   │   ├── Contact.js           # Student inquiry / contact lead schema
-│   │   ├── Course.js            # JLPT course schema
-│   │   ├── Service.js           # Educational service schema
-│   │   └── Testimonial.js       # Student testimonial schema
-│   ├── routes/                  # Express REST API routes
-│   │   ├── blogRoutes.js        # /api/blogs
-│   │   ├── contactRoutes.js     # /api/contact (POST, GET)
-│   │   ├── courseRoutes.js      # /api/courses
-│   │   ├── serviceRoutes.js     # /api/services
-│   │   └── testimonialRoutes.js # /api/testimonials
-│   ├── seed/                    # Initial database seed scripts & data
-│   │   ├── seedData.js          # Predefined services, courses, blogs & testimonials
-│   │   └── seeder.js            # CLI seed tool (npm run seed)
-│   ├── .env                     # Server environment variables
-│   ├── .env.example             # Server environment template
-│   ├── package.json             # Backend dependencies (express, mongoose, cors, morgan, etc.)
-│   └── server.js                # Express app entry point
-│
-├── frontend/                    # Vite + React Client
-│   ├── src/
-│   │   ├── api/                 # API client & backend service integration
-│   │   │   ├── apiClient.js     # Unified fetch wrapper with error handling
-│   │   │   ├── blogsApi.js      # Blog endpoints
-│   │   │   ├── contactApi.js    # Contact form POST submission
-│   │   │   ├── coursesApi.js    # Courses endpoints
-│   │   │   ├── servicesApi.js   # Services endpoints
-│   │   │   └── testimonialsApi.js # Testimonials endpoints
-│   │   ├── assets/              # Figma icons, images and branding assets
-│   │   ├── components/          # Reusable UI components
-│   │   │   ├── CallToAction.jsx # Amber conversion band
-│   │   │   ├── Courses.jsx      # Dynamic JLPT course cards
-│   │   │   ├── Footer.jsx       # Footer with contacts & links
-│   │   │   ├── Hero.jsx         # Homepage hero with badges
-│   │   │   ├── Journey.jsx      # Institute timeline
-│   │   │   ├── Navbar.jsx       # Responsive header with services dropdown
-│   │   │   ├── Partners.jsx     # Partner institute marquee
-│   │   │   ├── ScrollToTop.jsx  # Route change scroll reset
-│   │   │   ├── Services.jsx     # Dynamic services grid
-│   │   │   ├── Stats.jsx        # Key statistics
-│   │   │   ├── Testimonials.jsx # Dynamic student reviews
-│   │   │   └── WhyChooseUs.jsx  # Feature cards
-│   │   ├── data/                # Local data models & fallback configurations
-│   │   ├── pages/               # Route pages
-│   │   │   ├── About.jsx        # About Us page
-│   │   │   ├── Blog.jsx         # Dynamic blog listing & featured stories
-│   │   │   ├── Contact.jsx      # Functional contact & inquiry form
-│   │   │   ├── Gallery.jsx      # Photo gallery masonry wall
-│   │   │   ├── Home.jsx         # Homepage assembling components
-│   │   │   ├── NotFound.jsx     # 404 page
-│   │   │   └── ServiceDetail.jsx # Shared template for all 4 services
-│   │   ├── styles/
-│   │   │   └── globals.css      # CSS design tokens, typography & resets
-│   │   ├── App.jsx              # Client router configuration
-│   │   └── main.jsx             # React DOM entry point
-│   ├── index.html               # HTML template with Google Fonts
-│   ├── package.json             # Frontend dependencies
-│   └── vite.config.js           # Vite config with backend proxy (/api -> localhost:5000)
-│
-├── package.json                 # Monorepo orchestration scripts
-├── .gitignore                   # Monorepo git ignore rules
-└── README.md                    # Project documentation
+### Backend (Node/Express/Mongoose)
+
+- **Framework**: Express.js with MongoDB Atlas
+- **API**: RESTful endpoints under `/api` prefix
+- **Authentication**: HTTP-only cookie-based access/refresh token architecture
+  - Access token: 15 minutes expiry, stored in `access_token` cookie
+  - Refresh token: 7 days expiry, stored in `refresh_token` cookie
+  - Tokens are set via `Set-Cookie` header, never exposed in JSON response bodies
+  - Auto token refresh via Axios response interceptors on 401 status
+- **CORS**: Configured with `credentials: true` for cookie-based auth
+- **Security**: Password bcrypt hashing, JWT with configurable secret, environment-aware cookie settings
+
+### Frontend (React 18 + Vite)
+
+- **Port**: 5173
+- **State Management**: TanStack React Query (server state) + React useState/useEffect (UI state)
+- **API Client**: Centralized Axios client with request/response interceptors
+- **Authentication**: Auto-sends HTTP-only cookies via `withCredentials: true`
+- **Token Flow**: 
+  - Login → sets httpOnly cookies → Axios sends cookies automatically
+  - API calls → cookies sent via `withCredentials` → 401 triggers interceptor refresh
+  - Logout → clears both cookies on server
+- **UI Components**: Material-UI (MUI) v6 design system
+
+### Admin Panel (React 18 + Vite)
+
+- **Port**: 5174
+- **Proxy**: Forwards `/api` and `/uploads` to backend at port 5000
+- **Same architecture** as frontend with React Query integration
+- **Independent auth**: Separate admin login with HTTP-only cookies
+
+## Key Features
+
+### Authentication
+
+| Feature | Implementation |
+|---------|---------------|
+| Access Token | HTTP-only cookie, 15min expiry |
+| Refresh Token | HTTP-only cookie, 7d expiry |
+| Token Flow | Auto-refresh on 401 via Axios interceptor |
+| Login | POST `/api/auth/login` → sets cookies |
+| Logout | POST `/api/auth/logout` → clears cookies |
+| Protected Routes | `protect` middleware checks cookies first, falls back to bearer token |
+
+### Data Management
+
+| Feature | Implementation |
+|---------|---------------|
+| Pagination | MongoDB skip/limit with proper indexes |
+| Caching | React Query with staleTime/refetchOnWindowFocus |
+| Invalidation | Automatic after mutations |
+| File Uploads | Multer + FormData with cookies |
+
+### CRUD Operations
+
+| Resource | API Endpoints |
+|----------|---------------|
+| Courses | GET `/api/courses`, GET `/api/courses/:level` |
+| Services | GET `/api/services`, GET `/api/services/:slug` |
+| Gallery | GET `/api/gallery`, POST/PUT/DELETE (protected) |
+| Blogs | GET `/api/blogs`, POST/PUT/DELETE (protected) |
+| Testimonials | GET `/api/testimonials`, POST/PUT/DELETE (protected) |
+| Contact | POST `/api/contact`, GET/DELETE (protected) |
+
+### Admin Panel Features
+
+- Gallery Manager: Add/edit/delete gallery photos with modals
+- Blog Manager: Create/manage blog posts with types (featured, side, card)
+- Testimonial Manager: Manage student feedback with rating filtering
+- User authentication and authorization
+
+## API Documentation
+
+### Swagger/OpenAPI
+
+Generated Swagger documentation is available at `/api/docs` when the backend is running.
+
+The Swagger specification includes:
+
+- **OpenAPI 3.0.0** format
+- **Comprehensive security schemes** for cookie-based auth
+- **All endpoint definitions** with request/response schemas
+- **Model definitions** for User, Course, Gallery, Blog, Service, Testimonial, Contact
+
+### Accessing Docs
+
+Once the backend is running:
+
+```
+http://localhost:5000/api/docs
 ```
 
----
+Or via the OpenAPI JSON specification at:
 
-## ⚡ Quick Start
-
-### 1. Install Dependencies
-You can install dependencies for both frontend and backend using the root orchestration script:
-```bash
-npm run install:all
 ```
-*(Or run `npm install` inside both `backend` and `frontend` separately).*
+http://localhost:5000/api/openapi.json
+```
 
-### 2. Configure Environment
-A default `.env` is already created inside `backend/`:
+## Environment Configuration
+
+### Backend (.env)
+
 ```env
+# Required
+MONGO_URI=your_mongodb_atlas_connection_string
+JWT_SECRET=your_jwt_secret_key_min_32_chars
+
+# Optional (with defaults)
 PORT=5000
-NODE_ENV=development
-MONGO_URI=mongodb://127.0.0.1:27017/ohayo_institute
 CLIENT_URL=http://localhost:5173
+ADMIN_URL=http://localhost:5174
+NODE_ENV=development
 ```
-*Note: If you are using **MongoDB Atlas**, simply replace `MONGO_URI` with your connection string (e.g. `mongodb+srv://...`).*
 
-### 3. (Optional) Seed Initial Data into MongoDB
-If you have MongoDB running, populate the database with initial services, courses, blog posts, and testimonials:
+### Frontend (.env - admin/.env)
+
+```env
+# API base URL (proxied in dev, set in production)
+VITE_API_URL=http://127.0.0.1:5000
+```
+
+### Cookie Security
+
+| Environment | secure | sameSite |
+|-------------|--------|----------|
+| development | false | lax |
+| production | true | none |
+
+## Available Scripts
+
+### Backend
+
 ```bash
-npm run seed
+cd backend
+npm start      # Start production server
+npm run dev    # Start with nodemon (dev mode)
 ```
-*(To clear all collections, run `npm run seed:destroy`).*
 
-> **Graceful Fallback Mode:**
-> If MongoDB is not yet running or credentials are pending, the backend will log a friendly notice and automatically serve default structured data and accept contact inquiries in-memory. The entire site continues to work without crashing!
+### Admin Panel
 
-### 4. Run the Full Application
-Start both the Express backend (`http://localhost:5000`) and the Vite React frontend (`http://localhost:5173`) simultaneously:
 ```bash
-npm run dev
+cd admin
+npm run dev    # Start Vite dev server (port 5174)
+npm run build  # Build for production
+npm run preview # Preview production build
 ```
 
-Or run them individually:
-```bash
-# Terminal 1: Backend API
-npm run server
+## Project Structure
 
-# Terminal 2: Frontend App
-npm run client
+```
+ohayo-institute/
+├── backend/           # Node/Express/Mongoose API
+│   ├── config/        # Database connection
+│   ├── controllers/   # Route controllers
+│   ├── middleware/    # Auth, error handling
+│   ├── models/       # Mongoose schemas
+│   ├── routes/       # Express routes
+│   └── dist/         # Compiled/distributed files
+├── admin/            # React admin panel
+│   ├── src/
+│   │   ├── api/      # Axios client with interceptors
+│   │   ├── context/  # Auth context
+│   │   ├── pages/    # Manager pages
+│   │   ├── components/ # Reusable UI components
+│   │   └── main.jsx  # Entry point
+│   ├── vite.config.js # Vite config with proxy
+│   └── package.json
+└── README.md         # This file
 ```
 
-Open `http://localhost:5173` in your browser.
+## Development
 
----
+### Prerequisites
 
-## 🔌 API Endpoints Reference
+- Node.js 18+ 
+- MongoDB Atlas account with cluster
+- npm or yarn
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/health` | Backend status & database connectivity check |
-| `GET` | `/api/services` | Retrieve list of all educational services |
-| `GET` | `/api/services/:slug` | Retrieve single service detail by slug (`counseling`, `documentation`, `language-class`, `visa-processing`) |
-| `GET` | `/api/courses` | Retrieve all Japanese language courses (`N5` to `N1`) |
-| `GET` | `/api/courses/:level` | Retrieve specific course by level (e.g. `/api/courses/n5`) |
-| `GET` | `/api/blogs` | Retrieve all blog posts (can filter via query: `?type=featured`, `?type=side`, `?type=card`) |
-| `GET` | `/api/blogs/:id` | Retrieve single blog post |
-| `GET` | `/api/testimonials` | Retrieve student feedback and ratings |
-| `POST` | `/api/contact` | Submit a student inquiry (saves to MongoDB / sends notification) |
-| `GET` | `/api/contact` | View all submitted inquiries (Admin) |
+### Setup
 
-### Sample Contact Form Payload (`POST /api/contact`):
-```json
-{
-  "firstName": "Suman",
-  "lastName": "Gurung",
-  "email": "suman.gurung@example.com",
-  "phone": "+977-9800000000",
-  "topic": "Language Class",
-  "message": "Hello, I am interested in joining the morning batch for the JLPT N5 course."
-}
-```
+1. **Clone the repository**
+2. **Backend**: 
+   ```bash
+   cd backend
+   cp .env.local.example .env
+   # Fill in MONGO_URI and JWT_SECRET
+   npm install
+   npm run dev
+   ```
+3. **Admin Panel**:
+   ```bash
+   cd admin
+   cp .env.local.example .env
+   # Set VITE_API_URL if not using default
+   npm install
+   npm run dev
+   ```
+4. **Access**:
+   - Frontend: http://localhost:5173
+   - Admin: http://localhost:5174
+   - API: http://localhost:5000/api
+   - Swagger Docs: http://localhost:5000/api/docs
 
----
+## Security Considerations
 
-## 💡 Key Highlights
+### Cookie Security
 
-1. **Zero-Configuration Proxy:** `frontend/vite.config.js` is preconfigured with a proxy for `/api` requests to `http://localhost:5000`.
-2. **Real Contact Form Submission:** The contact page (`/contact`) submits directly to the Express + MongoDB backend with active loading, success, and validation error feedback.
-3. **Dynamic Frontend Hydration:** Courses, Services, Testimonials, and Blogs seamlessly fetch from the MongoDB API with instant fallback to static defaults.
-4. **Production Ready:** Clean code, standardized controllers, Mongoose schemas, and modular architecture.
+- **HTTP-only cookies**: JavaScript cannot access, preventing XSS token theft
+- **SameSite=lax** (dev) / **SameSite=none** (prod with secure): Prevents CSRF
+- **Secure flag**: Only sent over HTTPS in production
+- **7-day refresh token rotation**: Access tokens rotate on each refresh
+
+### CSRF Protection
+
+- With `withCredentials: true` and `sameSite: 'none'` in production,
+  CSRF tokens are not required since the browser blocks cross-origin
+  cookie sends by default unless explicitly allowed
+- Development uses `sameSite: 'lax'` which provides basic CSRF protection
+
+### Token Expiry
+
+- Access token: 15 minutes (balances security & UX)
+- Refresh token: 7 days (allows re-authentication without password)
+- Automatic refresh: Interceptor refreshes before expiry or on 401
+
+## License
+
+MIT License - see the LICENSE file for details.

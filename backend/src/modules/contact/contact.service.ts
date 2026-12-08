@@ -1,5 +1,5 @@
 import { contactRepository } from './contact.repository.js';
-import { ContactInput, ContactDocument, ContactResponse, ContactListResponse } from './contact.types.js';
+import { ContactDocument, ContactResponse, ContactListResponse, ContactQueryParams, PaginationMeta } from './contact.types.js';
 import { ApiError } from '../../middleware/error.middleware.js';
 
 interface SubmitContactData {
@@ -31,7 +31,6 @@ class ContactService {
       topic: data.topic.trim(),
       message: data.message.trim(),
       status: 'new' as const,
-      createdAt: new Date(),
     };
 
     const contact = await contactRepository.create(contactData);
@@ -43,12 +42,13 @@ class ContactService {
     };
   }
 
-  async getAllContacts(): Promise<ContactListResponse> {
-    const contacts = await contactRepository.findAll();
+  async getAllContacts(params: ContactQueryParams = {}): Promise<ContactListResponse> {
+    const { contacts, pagination } = await contactRepository.findAllContactsPaginated(params);
     return {
       success: true,
       count: contacts.length,
       data: contacts,
+      pagination,
     };
   }
 

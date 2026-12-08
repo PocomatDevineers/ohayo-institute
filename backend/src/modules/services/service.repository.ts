@@ -1,22 +1,18 @@
 import Service from './service.model.js';
 import { ServiceDocument } from './service.types.js';
-import { isDbConnected } from '../../config/database.js';
+import { BaseRepository } from '../../shared/BaseRepository.js';
 
-class ServiceRepository {
-  async findAll(): Promise<ServiceDocument[]> {
-    if (isDbConnected()) {
-      const services = await (Service as any).find().sort({ order: 1 }).lean().exec();
-      return services as ServiceDocument[];
-    }
-    throw new Error('Database not connected');
+class ServiceRepository extends BaseRepository<any> {
+  constructor() {
+    super(Service as any);
+  }
+
+  async findAllServices(): Promise<ServiceDocument[]> {
+    return this.findAll({}, { order: 1 }) as Promise<ServiceDocument[]>;
   }
 
   async findBySlug(slug: string): Promise<ServiceDocument | null> {
-    if (isDbConnected()) {
-      const service = await (Service as any).findOne({ slug: slug.toLowerCase() }).lean().exec();
-      return service as ServiceDocument | null;
-    }
-    return null;
+    return this.model.findOne({ slug: slug.toLowerCase() }).lean().exec() as Promise<ServiceDocument | null>;
   }
 }
 

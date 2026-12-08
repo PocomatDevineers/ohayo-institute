@@ -25,6 +25,10 @@ const blogSchema = new Schema<BlogDocument>(
       type: String,
       default: '',
     },
+    publicId: {
+      type: String,
+      trim: true,
+    },
     order: {
       type: Number,
       default: 0,
@@ -38,6 +42,7 @@ const blogSchema = new Schema<BlogDocument>(
 
 blogSchema.index({ type: 1 });
 blogSchema.index({ order: 1 });
+blogSchema.index({ createdAt: -1 });
 
 const Blog = mongoose.models.Blog || mongoose.model<BlogDocument>('Blog', blogSchema);
 

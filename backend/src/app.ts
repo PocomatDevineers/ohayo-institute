@@ -8,15 +8,17 @@ import cookieParser from 'cookie-parser';
 import { env, isDevelopment } from './config/env.js';
 import { corsOptions } from './config/cors.js';
 import { connectDB } from './config/database.js';
-import { globalRateLimit, contactRateLimit, strictRateLimit } from './middleware/rate-limit.middleware.js';
+
 import { notFound, errorHandler } from './middleware/error.middleware.js';
 import { swaggerSpec } from './docs/swagger.js';
 
 import healthRoutes from './health/health.routes.js';
 import serviceRoutes from './modules/services/service.routes.js';
+import uploadRoutes from './modules/upload/upload.routes.js';
 
 import blogRoutes from './modules/blogs/blog.routes.js';
 import testimonialRoutes from './modules/testimonials/testimonial.routes.js';
+import galleryRoutes from './modules/gallery/gallery.routes.js';
 import contactRoutes from './modules/contact/contact.routes.js';
 import adminRoutes from './modules/admin/admin.routes.js';
 
@@ -49,20 +51,22 @@ if (!env.nodeEnv || env.nodeEnv !== 'test') {
 }
 
 // Global rate limiting
-app.use(globalRateLimit);
+
 
 // Health check (no rate limit)
 app.use('/api', healthRoutes);
 
 // Admin routes with strict rate limiting
-app.use('/api/admin', strictRateLimit, adminRoutes);
+app.use('/api/admin', adminRoutes);
 
 // API Routes with specific rate limits
-app.use('/api/contact', contactRateLimit, contactRoutes);
+app.use('/api/contact', contactRoutes);
 app.use('/api/services', serviceRoutes);
+app.use('/api/upload', uploadRoutes);
 
 app.use('/api/blogs', blogRoutes);
 app.use('/api/testimonials', testimonialRoutes);
+app.use('/api/gallery', galleryRoutes);
 
 // Swagger documentation
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {

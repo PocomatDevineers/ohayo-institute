@@ -19,7 +19,7 @@ export const requireAuth = (
   const accessToken = req.cookies?.accessToken;
 
   if (!accessToken) {
-    return next(ApiError.badRequest('Authentication required'));
+    return next(ApiError.unauthorized('Authentication required'));
   }
 
   try {
@@ -31,7 +31,7 @@ export const requireAuth = (
     };
 
     if (decoded.type !== 'access') {
-      return next(ApiError.badRequest('Invalid token type'));
+      return next(ApiError.unauthorized('Invalid token type'));
     }
 
     (req as AuthenticatedRequest).admin = {
@@ -43,10 +43,10 @@ export const requireAuth = (
     next();
   } catch (error) {
     if (error instanceof jwt.TokenExpiredError) {
-      return next(ApiError.badRequest('Access token expired'));
+      return next(ApiError.unauthorized('Access token expired'));
     }
     if (error instanceof jwt.JsonWebTokenError) {
-      return next(ApiError.badRequest('Invalid access token'));
+      return next(ApiError.unauthorized('Invalid access token'));
     }
     next(error);
   }
@@ -58,11 +58,11 @@ export const requireRole = (...allowedRoles: string[]) => {
     const admin = authReq.admin;
 
     if (!admin) {
-      return next(ApiError.badRequest('Authentication required'));
+      return next(ApiError.unauthorized('Authentication required'));
     }
 
     if (!allowedRoles.includes(admin.role)) {
-      return next(ApiError.badRequest('Insufficient permissions'));
+      return next(ApiError.unauthorized('Insufficient permissions'));
     }
 
     next();

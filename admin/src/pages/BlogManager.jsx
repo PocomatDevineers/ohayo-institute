@@ -1,423 +1,573 @@
-import React, { useState, useEffect } from 'react'
-import { blogsApi, uploadApi } from '../api/apiClient.js'
-import Modal from '../components/Modal.jsx'
 
-export default function BlogManager({ showToast }) {
-  const [blogs, setBlogs] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [activeType, setActiveType] = useState('All')
-  const [searchQuery, setSearchQuery] = useState('')
+import React, { useMemo, useCallback, useState } from 'react';
 
-  // Modal states
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
-  const [editingBlog, setEditingBlog] = useState(null)
-  const [deletingId, setDeletingId] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
+import { blogsApi } from '../api/apiClient';
+import { useToast } from '../context/ToastContext';
+import { useManager } from '../hooks/useManager';
+import { useImageUpload } from '../hooks/useImageUpload';
 
-  // Form states
-  const [formMode, setFormMode] = useState('add')
-  const [uploadType, setUploadType] = useState('url')
-  const [title, setTitle] = useState('')
-  const [type, setType] = useState('card')
-  const [date, setDate] = useState('')
-  const [image, setImage] = useState('')
-  const [body, setBody] = useState('')
-  const [order, setOrder] = useState(0)
-  const [selectedFile, setSelectedFile] = useState(null)
-  const [previewUrl, setPreviewUrl] = useState('')
+import { SearchInput } from '../components/ui/SearchInput';
+import { FilterChips } from '../components/ui/FilterChips';
+import { Pagination } from '../components/ui/Pagination';
+import { DataTable } from '../components/tables/DataTable';
+import {
+  ModalForm,
+  ConfirmationModal,
+} from '../components/modals/ModalForm';
+import { FormField } from '../components/forms/FormField';
+import { ImageUpload } from '../components/forms/ImageUpload';
 
-  const types = ['All', 'featured', 'side', 'card']
+const BLOG_TYPES = [
+  { value: 'card', label: 'Card' },
+  { value: 'featured', label: 'Featured' },
+  { value: 'side', label: 'Side' },
+];
 
-  const fetchBlogs = async () => {
-    try {
-      setLoading(true)
-      const res = await blogsApi.getAll()
-      setBlogs(res.data || [])
-    } catch (err) {
-      showToast(err.message || 'Failed to fetch blogs', 'error')
-    } finally {
-      setLoading(false)
-    }
+const INITIAL_FORM_DATA = {
+  title: '',
+  type: 'card',
+  imageUrl: '',
+  image: '',
+  date: new Date().toISOString().split('T')[0],
+  description: '',
+  content: '',
+};
+
+// Convert date values into YYYY-MM-DD for the date input.
+const formatDateForInput = (value) => {
+  if (!value) {
+    return new Date().toISOString().split('T')[0];
   }
 
-  useEffect(() => {
-    fetchBlogs()
-  }, [])
+  const date = new Date(value);
 
-  const openAddModal = () => {
-    setFormMode('add')
-    setEditingBlog(null)
-    setTitle('')
-    setType('card')
-    setDate(new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }))
-    setImage('')
-    setBody('')
-    setOrder(blogs.length + 1)
-    setSelectedFile(null)
-    setPreviewUrl('')
-    setUploadType('url')
-    setIsModalOpen(true)
+  if (Number.isNaN(date.getTime())) {
+    return String(value).slice(0, 10);
   }
 
-  const openEditModal = (blog) => {
-    setFormMode('edit')
-    setEditingBlog(blog)
-    setTitle(blog.title || '')
-    setType(blog.type || 'card')
-    setDate(blog.date || '')
-    setImage(blog.image || '')
-    setBody(blog.body || '')
-    setOrder(blog.order !== undefined ? blog.order : 0)
-    setSelectedFile(null)
-    setPreviewUrl(blog.image || '')
-    setUploadType('url')
-    setIsModalOpen(true)
-  }
+  return date.toISOString().split('T')[0];
+};
 
-  const openDeleteModal = (id) => {
-    setDeletingId(id)
-    setIsDeleteModalOpen(true)
-  }
+// Normalize API data before putting it into the edit form.
+const normalizeBlog = (item = {}) => {
+  const imageUrl = item.imageUrl || item.image || '';
 
-  const handleFileChange = async (e) => {
-    const file = e.target.files[0]
-    if (!file) return
+  return {
+    ...INITIAL_FORM_DATA,
+    ...item,
+    title: item.title || '',
+    type: item.type || 'card',
+    imageUrl,
+    image: imageUrl,
+    date: formatDateForInput(
+      item.date || item.publishDate || item.publishedAt
+    ),
+    description: item.description || item.excerpt || '',
+    content:
+      item.content ||
+      item.body ||
+      item.articleContent ||
+      '',
+  };
+};
 
-    setSelectedFile(file)
-    const localUrl = URL.createObjectURL(file)
-    setPreviewUrl(localUrl)
-  }
+export default function BlogManager() {
+  const { showToast } = useToast();
 
-  const handleSave = async (e) => {
-    e.preventDefault()
-    let finalImageUrl = image
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
 
-    try {
-      setSubmitting(true)
+  // Image upload hook
+  const {
+    uploading: imageUploading,
+    handleFileUpload,
+    clearImage: clearImageUpload,
+  } = useImageUpload('blogs');
 
-      // Upload file if selected
-      if (uploadType === 'file' && selectedFile) {
-        const uploadRes = await uploadApi.uploadImage(selectedFile)
-        if (uploadRes.success && uploadRes.url) {
-          finalImageUrl = uploadRes.url
-        } else {
-          throw new Error('Image file upload failed')
-        }
-      }
+  // Manager hook for CRUD operations
+  const {
+    items: blogs,
+    pagination,
+    isLoading,
+    searchQuery,
+    activeFilter,
+    currentPage,
+    pageSize,
+    isModalOpen,
+    editingItem,
+    formData,
+    createMutation,
+    updateMutation,
+    deleteMutation,
+    handleSearch,
+    handleFilterChange,
+    handlePageChange,
+    handlePageSizeChange,
+    openModal,
+    closeModal,
+    handleInputChange,
+    setUploading,
+    setFormData,
+  } = useManager({
+    api: blogsApi,
+    queryKey: 'blogs',
+    initialFormData: INITIAL_FORM_DATA,
+    filterFields: [{ key: 'type', value: 'All' }],
+    transformItem: (item) => normalizeBlog(item),
+  });
 
-      const payload = {
-        title,
-        type,
-        date: date || new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
-        image: finalImageUrl || 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=800&q=80',
-        body,
-        order: Number(order) || 0,
-      }
+  // Derive filter options from blog types
+  const filterOptions = useMemo(
+    () => ['All', ...BLOG_TYPES.map((t) => t.value)],
+    []
+  );
 
-      if (formMode === 'add') {
-        const res = await blogsApi.create(payload)
-        showToast(res.message || 'Blog post published successfully!')
+  // Open modal with normalized data.
+  const handleOpenModal = useCallback(
+    (item = null) => {
+      if (item) {
+        openModal(normalizeBlog(item));
       } else {
-        const res = await blogsApi.update(editingBlog._id, payload)
-        showToast(res.message || 'Blog post updated successfully!')
+        openModal();
+      }
+    },
+    [openModal]
+  );
+
+  // Delete handler is defined locally instead of relying on
+  // handleDelete being returned by useManager.
+  const handleDelete = useCallback(
+    (id) => {
+      const item = blogs.find((blog) => blog._id === id);
+
+      if (item) {
+        setDeleteConfirm({ id, item });
+      }
+    },
+    [blogs]
+  );
+
+  // Column definitions for the blog table.
+  const BLOG_COLUMNS = useMemo(
+    () => [
+      {
+        key: 'image',
+        header: 'Image',
+        width: '80px',
+        align: 'center',
+        render: (item) => (
+          <img
+            src={
+              item.imageUrl ||
+              item.image ||
+              'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=120&q=80'
+            }
+            alt={item.title}
+            style={{
+              width: '50px',
+              height: '40px',
+              objectFit: 'cover',
+              borderRadius: '6px',
+            }}
+          />
+        ),
+      },
+      {
+        key: 'title',
+        header: 'Title',
+        minWidth: '200px',
+        render: (item) => (
+          <div
+            style={{
+              fontWeight: '600',
+              color: '#0f172a',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              maxWidth: '300px',
+            }}
+          >
+            {item.title}
+          </div>
+        ),
+      },
+      {
+        key: 'type',
+        header: 'Type',
+        width: '100px',
+        align: 'center',
+        render: (item) => (
+          <span
+            style={{
+              background: '#f1f5f9',
+              padding: '3px 10px',
+              borderRadius: '999px',
+              fontSize: '11px',
+              fontWeight: '600',
+              color: '#334155',
+              textTransform: 'capitalize',
+            }}
+          >
+            {item.type}
+          </span>
+        ),
+      },
+      {
+        key: 'date',
+        header: 'Date',
+        width: '120px',
+        align: 'center',
+        noWrap: true,
+      },
+      {
+        key: 'actions',
+        header: 'Actions',
+        width: '140px',
+        align: 'center',
+        render: (item) => (
+          <div
+            style={{
+              display: 'flex',
+              gap: '8px',
+              justifyContent: 'center',
+            }}
+          >
+            <button
+              type="button"
+              className="btn-card-action"
+              onClick={() => handleOpenModal(item)}
+              style={{
+                padding: '6px 12px',
+                fontSize: '12px',
+              }}
+            >
+              Edit
+            </button>
+
+            <button
+              type="button"
+              className="btn-card-action danger"
+              onClick={() => handleDelete(item._id)}
+              style={{
+                padding: '6px 12px',
+                fontSize: '12px',
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        ),
+      },
+    ],
+    [handleOpenModal, handleDelete]
+  );
+
+  // Handle image upload for blog
+  const handleBlogImageUpload = useCallback(
+    async (file, currentUrl) => {
+      setUploading(true);
+
+      try {
+        const result = await handleFileUpload(file, currentUrl);
+
+        if (result) {
+          setFormData((prev) => ({
+            ...prev,
+            imageUrl: result.url,
+            image: result.url,
+            publicId: result.publicId,
+          }));
+
+          showToast('Image uploaded successfully!');
+        }
+
+        return result;
+      } catch (err) {
+        showToast(err.message || 'Image upload failed', 'error');
+        return null;
+      } finally {
+        setUploading(false);
+      }
+    },
+    [handleFileUpload, setFormData, setUploading, showToast]
+  );
+
+  // Handle form submit with image handling
+  const handleFormSubmit = useCallback(
+    (e) => {
+      e.preventDefault();
+
+      const submitData = {
+        ...formData,
+        image: formData.imageUrl || formData.image || '',
+        imageUrl: formData.imageUrl || formData.image || '',
+        date: formatDateForInput(formData.date),
+      };
+
+      if (!submitData.publicId) {
+        delete submitData.publicId;
       }
 
-      setIsModalOpen(false)
-      fetchBlogs()
-    } catch (err) {
-      showToast(err.message || 'Failed to save blog post', 'error')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+      if (editingItem) {
+        updateMutation.mutate({
+          id: editingItem._id,
+          itemData: submitData,
+        });
+      } else {
+        createMutation.mutate(submitData);
+      }
+    },
+    [formData, editingItem, createMutation, updateMutation]
+  );
 
-  const handleDelete = async () => {
-    if (!deletingId) return
-    try {
-      setSubmitting(true)
-      const res = await blogsApi.delete(deletingId)
-      showToast(res.message || 'Blog article deleted!')
-      setIsDeleteModalOpen(false)
-      setDeletingId(null)
-      fetchBlogs()
-    } catch (err) {
-      showToast(err.message || 'Failed to delete blog', 'error')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+  // Handle date change
+  const handleDateChange = useCallback(
+    (e) => {
+      handleInputChange(e);
+    },
+    [handleInputChange]
+  );
 
-  const filtered = blogs.filter((blog) => {
-    const matchesType = activeType === 'All' || blog.type === activeType
-    const matchesSearch =
-      blog.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      blog.body?.toLowerCase().includes(searchQuery.toLowerCase())
-    return matchesType && matchesSearch
-  })
+  // Handle type change
+  const handleTypeChange = useCallback(
+    (e) => {
+      handleInputChange(e);
+    },
+    [handleInputChange]
+  );
+
+  // Handle description change
+  const handleDescriptionChange = useCallback(
+    (e) => {
+      handleInputChange(e);
+    },
+    [handleInputChange]
+  );
+
+  // Handle content change
+  const handleContentChange = useCallback(
+    (e) => {
+      handleInputChange(e);
+    },
+    [handleInputChange]
+  );
+
+  // Handle clear image
+  const handleClearImage = useCallback(() => {
+    clearImageUpload();
+
+    setFormData((prev) => ({
+      ...prev,
+      imageUrl: '',
+      image: '',
+      publicId: '',
+    }));
+  }, [clearImageUpload, setFormData]);
+
+  // Handle delete confirmation
+  const handleConfirmDelete = useCallback(() => {
+    if (!deleteConfirm) return;
+
+    deleteMutation.mutate(deleteConfirm.id, {
+      onSuccess: () => {
+        setDeleteConfirm(null);
+        showToast('Blog article deleted successfully!');
+      },
+      onError: (err) => {
+        showToast(
+          err.message || 'Failed to delete blog article',
+          'error'
+        );
+      },
+    });
+  }, [deleteConfirm, deleteMutation, showToast]);
+
+  // Modal title
+  const modalTitle = editingItem
+    ? 'Edit Blog Article'
+    : 'Add New Blog Article';
 
   return (
     <div>
+      {/* Header with Search and Filters */}
       <div className="manager-header">
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <div className="search-input-wrap">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-            <input
-              type="text"
-              placeholder="Search blogs..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
+        <div
+          style={{
+            display: 'flex',
+            gap: '12px',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+          }}
+        >
+          <SearchInput
+            value={searchQuery}
+            onChange={handleSearch}
+            placeholder="Search blog articles..."
+            minWidth="280px"
+          />
 
-          <div className="filter-chips">
-            {types.map((t) => (
-              <button
-                key={t}
-                type="button"
-                className={`filter-chip ${activeType === t ? 'active' : ''}`}
-                onClick={() => setActiveType(t)}
-              >
-                {t === 'All' ? 'All Blogs' : `${t.charAt(0).toUpperCase() + t.slice(1)} Posts`}
-              </button>
-            ))}
-          </div>
+          <FilterChips
+            options={filterOptions}
+            active={activeFilter}
+            onChange={handleFilterChange}
+            variant="outline"
+          />
         </div>
 
-        <button type="button" className="btn-add" onClick={openAddModal}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+        <button
+          type="button"
+          className="btn-add"
+          onClick={() => handleOpenModal()}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+          >
             <line x1="12" y1="5" x2="12" y2="19" />
             <line x1="5" y1="12" x2="19" y2="12" />
           </svg>
-          Publish New Blog
+          Add New Article
         </button>
       </div>
 
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: '48px', color: '#64748b' }}>
-          Loading blog articles...
-        </div>
-      ) : filtered.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '48px', background: 'white', borderRadius: '12px' }}>
-          <p style={{ color: '#64748b', fontSize: '15px' }}>No blogs found matching your filter.</p>
-          <button type="button" className="btn-add" style={{ margin: '16px auto 0' }} onClick={openAddModal}>
-            Create First Blog
-          </button>
-        </div>
-      ) : (
-        <div className="blogs-grid">
-          {filtered.map((blog) => (
-            <div className="blog-card" key={blog._id}>
-              <div className="blog-card-img-wrap">
-                <img
-                  src={blog.image || 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=600&q=80'}
-                  alt={blog.title}
-                />
-                <span className={`badge-type ${blog.type}`}>{blog.type}</span>
-              </div>
-              <div className="blog-card-body">
-                <span className="blog-card-date">{blog.date}</span>
-                <h3 className="blog-card-title">{blog.title}</h3>
-                <p className="blog-card-excerpt">
-                  {blog.body || 'No content preview available.'}
-                </p>
-                <div className="card-actions">
-                  <button
-                    type="button"
-                    className="btn-card-action"
-                    onClick={() => openEditModal(blog)}
-                  >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M12 20h9" />
-                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                    </svg>
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-card-action danger"
-                    onClick={() => openDeleteModal(blog._id)}
-                  >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="3 6 5 6 21 6" />
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                    </svg>
-                    Delete
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {/* Data Table */}
+      <DataTable
+        data={blogs}
+        columns={BLOG_COLUMNS}
+        rowKey={(item) => item._id}
+        isLoading={isLoading}
+        emptyMessage="No blog articles found."
+      />
 
-      {/* Add / Edit Blog Modal */}
-      <Modal
+      {/* Pagination */}
+      <Pagination
+        pagination={pagination}
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
+        pageSize={pageSize}
+      />
+
+      {/* Add/Edit Modal */}
+      <ModalForm
         isOpen={isModalOpen}
-        onClose={() => !submitting && setIsModalOpen(false)}
-        title={formMode === 'add' ? 'Publish New Blog Post' : 'Edit Blog Post'}
-        maxWidth="680px"
+        onClose={closeModal}
+        title={modalTitle}
+        maxWidth="700px"
+        onSubmit={handleFormSubmit}
+        submitting={
+          createMutation.isPending ||
+          updateMutation.isPending ||
+          imageUploading
+        }
+        submitText={editingItem ? 'Save Changes' : 'Add Article'}
       >
-        <form onSubmit={handleSave}>
-          <div className="form-group">
-            <label className="form-label">Blog Title</label>
-            <input
-              type="text"
-              className="form-input"
-              placeholder="e.g. Japan Becomes a Popular Study-Abroad Destination"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px',
+          }}
+        >
+          {/* Title */}
+          <FormField
+            label="Article Title"
+            name="title"
+            value={formData.title ?? ''}
+            onChange={handleInputChange}
+            placeholder="E.g. Study Abroad Tips in Japan"
+            required
+          />
+
+          {/* Type and Date Row */}
+          <div
+            className="form-row"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '16px',
+            }}
+          >
+            <FormField
+              as="select"
+              label="Article Layout Type"
+              name="type"
+              value={formData.type ?? 'card'}
+              onChange={handleTypeChange}
               required
-            />
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label className="form-label">Post Placement / Type</label>
-              <select
-                className="form-select"
-                value={type}
-                onChange={(e) => setType(e.target.value)}
-              >
-                <option value="card">Card Post (Standard Grid)</option>
-                <option value="featured">Featured (Top Main Headline)</option>
-                <option value="side">Side Post (Sidebar Highlights)</option>
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Publication Date</label>
-              <input
-                type="text"
-                className="form-input"
-                placeholder="e.g. August 28, 2026"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Cover Image</label>
-            <div className="upload-switch-tabs">
-              <button
-                type="button"
-                className={`upload-tab-btn ${uploadType === 'url' ? 'active' : ''}`}
-                onClick={() => setUploadType('url')}
-              >
-                Image URL
-              </button>
-              <button
-                type="button"
-                className={`upload-tab-btn ${uploadType === 'file' ? 'active' : ''}`}
-                onClick={() => setUploadType('file')}
-              >
-                Upload from Computer
-              </button>
-            </div>
-
-            {uploadType === 'url' ? (
-              <input
-                type="text"
-                className="form-input"
-                placeholder="https://images.unsplash.com/... or /uploads/..."
-                value={image}
-                onChange={(e) => {
-                  setImage(e.target.value)
-                  setPreviewUrl(e.target.value)
-                }}
-              />
-            ) : (
-              <input
-                type="file"
-                className="form-input"
-                accept="image/*"
-                onChange={handleFileChange}
-              />
-            )}
-
-            {previewUrl && (
-              <div className="image-preview-box">
-                <img src={previewUrl} alt="Preview" onError={() => setPreviewUrl('')} />
-              </div>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Article Content</label>
-            <textarea
-              className="form-textarea"
-              style={{ minHeight: '140px' }}
-              placeholder="Write the complete article content here..."
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label className="form-label">Display Order</label>
-              <input
-                type="number"
-                className="form-input"
-                value={order}
-                onChange={(e) => setOrder(e.target.value)}
-                min="0"
-              />
-            </div>
-          </div>
-
-          <div className="modal-footer" style={{ margin: '16px -24px -24px', padding: '16px 24px' }}>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setIsModalOpen(false)}
-              disabled={submitting}
             >
-              Cancel
-            </button>
-            <button type="submit" className="btn-add" disabled={submitting}>
-              {submitting ? 'Saving Blog...' : formMode === 'add' ? 'Publish Blog' : 'Update Blog'}
-            </button>
+              {BLOG_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </FormField>
+
+            <FormField
+              label="Publish Date"
+              name="date"
+              type="date"
+              value={formData.date ?? ''}
+              onChange={handleDateChange}
+              required
+            />
           </div>
-        </form>
-      </Modal>
+
+          {/* Image Upload */}
+          <ImageUpload
+            value={formData.imageUrl || formData.image || ''}
+            onChange={() => {}}
+            onUpload={handleBlogImageUpload}
+            uploading={imageUploading}
+            label="Article Image"
+            accept="image/*"
+            previewSize={180}
+            circular={false}
+          />
+
+          {/* Description */}
+          <FormField
+            as="textarea"
+            label="Short Description"
+            name="description"
+            value={formData.description ?? ''}
+            onChange={handleDescriptionChange}
+            placeholder="Brief summary for card previews..."
+            helperText="This appears in blog cards and previews"
+          />
+
+          {/* Content */}
+          <FormField
+            as="textarea"
+            label="Full Article Content"
+            name="content"
+            value={formData.content ?? ''}
+            onChange={handleContentChange}
+            placeholder="Write your full article content here..."
+            helperText="Full article content for the blog detail page"
+            style={{ minHeight: '200px' }}
+          />
+        </div>
+      </ModalForm>
 
       {/* Delete Confirmation Modal */}
-      <Modal
-        isOpen={isDeleteModalOpen}
-        onClose={() => !submitting && setIsDeleteModalOpen(false)}
-        title="Confirm Blog Deletion"
-        maxWidth="440px"
-      >
-        <p style={{ color: '#475569', fontSize: '14px', marginBottom: '20px' }}>
-          Are you sure you want to delete this blog post? This will immediately remove it from the live
-          public website.
-        </p>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => setIsDeleteModalOpen(false)}
-            disabled={submitting}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn-card-action danger"
-            style={{ padding: '8px 16px', fontWeight: '700' }}
-            onClick={handleDelete}
-            disabled={submitting}
-          >
-            {submitting ? 'Deleting...' : 'Yes, Delete Blog'}
-          </button>
-        </div>
-      </Modal>
+      <ConfirmationModal
+        isOpen={Boolean(deleteConfirm)}
+        onClose={() =>
+          !deleteMutation.isPending && setDeleteConfirm(null)
+        }
+        onConfirm={handleConfirmDelete}
+        title="Delete Blog Article"
+        message="Are you sure you want to delete the blog article"
+        itemName={deleteConfirm?.item ? deleteConfirm.item.title : ''}
+        warning="This action cannot be undone. The article will be permanently deleted."
+        confirmText="Yes, Delete"
+        cancelText="Cancel"
+        confirming={deleteMutation.isPending}
+        variant="danger"
+      />
     </div>
-  )
+  );
 }

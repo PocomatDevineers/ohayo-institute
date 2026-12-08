@@ -1,135 +1,93 @@
-import './TopBar.css'
 
-function IconPhone() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z" />
-    </svg>
-  )
-}
+import { Icon } from './UI/Icon.jsx'
 
-function IconMobile() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="5" y="2" width="14" height="20" rx="2.5" ry="2.5" />
-      <line x1="12" y1="18" x2="12.01" y2="18" strokeWidth="2.5" />
-    </svg>
-  )
-}
+const CONTACTS = [
+  {
+    icon: 'phone',
+    label: '061-543036',
+    href: 'tel:+97761543036',
+  },
+  {
+    icon: 'smartphone',
+    label: '9846037291',
+    href: 'tel:+9779846037291',
+  },
+  {
+    icon: 'mail',
+    label: 'ohayoedu@gmail.com',
+    href: 'mailto:ohayoedu@gmail.com',
+  },
+]
 
-function IconLocation() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z" />
-    </svg>
-  )
-}
-
-function IconMail() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
-    </svg>
-  )
-}
-
-function IconFacebook() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M13.5 8.5V7c0-.7.4-.9.9-.9h1.6V3.8h-2.2c-2.4 0-3 1.8-3 3v1.7H9.2v2.8h1.6V20h3.2v-8.7h2.2l.3-2.8h-3z" />
-    </svg>
-  )
-}
-
-function IconInstagram() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-      <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z" />
-      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" strokeWidth="2" />
-    </svg>
-  )
-}
-
-function IconYouTube() {
-  return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-    </svg>
-  )
-}
+const SOCIALS = [
+  {
+    icon: 'facebook',
+    label: 'Facebook',
+    href: 'https://www.facebook.com',
+  },
+  {
+    icon: 'instagram',
+    label: 'Instagram',
+    href: 'https://www.instagram.com',
+  },
+  {
+    icon: 'youtube',
+    label: 'YouTube',
+    href: 'https://www.youtube.com',
+  },
+]
 
 export default function TopBar() {
   return (
-    <div className="topbar">
-      <div className="topbar__inner container">
-        <div className="topbar__contacts">
-          <a href="tel:061543036" className="topbar__item" title="Call Landline">
-            <span className="topbar__icon">
-              <IconPhone />
-            </span>
-            <span>061-543036</span>
-          </a>
+    <div className=" border-[#EAE5DB] bg-[#F8F7F3]">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-2.5 sm:px-8 lg:px-10">
+        {/* Contact information */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {CONTACTS.map((contact) => (
+            <a
+              key={contact.href}
+              href={contact.href}
+              className="group inline-flex items-center gap-2 text-[11px] font-medium tracking-wide text-[#657783] transition-colors hover:text-[#A17B39] sm:text-xs"
+            >
+              <Icon
+                name={contact.icon}
+                size="xs"
+                className="text-[#B18A45] transition-colors group-hover:text-[#193746]"
+              />
 
-          <a href="tel:+9779846037291" className="topbar__item" title="Call Mobile">
-            <span className="topbar__icon">
-              <IconMobile />
-            </span>
-            <span>9846037291</span>
-          </a>
+              <span>{contact.label}</span>
+            </a>
+          ))}
+        </div>
 
+        {/* Location and social links */}
+        <div className="flex items-center gap-4">
           <a
             href="https://maps.google.com/?q=Ohayo+Educational+Institute+Newroad+Pokhara"
             target="_blank"
             rel="noopener noreferrer"
-            className="topbar__item topbar__item--location"
-            title="View on Google Maps"
+            className="hidden items-center gap-1.5 text-xs font-medium text-[#657783] transition-colors hover:text-[#A17B39] md:inline-flex"
           >
-            <span className="topbar__icon">
-              <IconLocation />
-            </span>
-            <span>Newroad, Pokhara-9, Kaski, Nepal</span>
+            <Icon name="mapPin" size="xs" className="text-[#B18A45]" />
+            Pokhara, Nepal
           </a>
 
-          <a href="mailto:ohayoedu@gmail.com" className="topbar__item" title="Send Email">
-            <span className="topbar__icon">
-              <IconMail />
-            </span>
-            <span>ohayoedu@gmail.com</span>
-          </a>
-        </div>
+          <span className="hidden h-4 w-px bg-[#DED8CC] sm:block" />
 
-        <div className="topbar__socials" aria-label="Social media links">
-          <a
-            href="https://www.facebook.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="topbar__social topbar__social--facebook"
-            aria-label="Facebook"
-            title="Facebook"
-          >
-            <IconFacebook />
-          </a>
-          <a
-            href="https://www.instagram.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="topbar__social topbar__social--instagram"
-            aria-label="Instagram"
-            title="Instagram"
-          >
-            <IconInstagram />
-          </a>
-          <a
-            href="https://www.youtube.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="topbar__social topbar__social--youtube"
-            aria-label="YouTube"
-            title="YouTube"
-          >
-            <IconYouTube />
-          </a>
+          <div className="flex items-center gap-1">
+            {SOCIALS.map((social) => (
+              <a
+                key={social.label}
+                href={social.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={social.label}
+                className="flex h-7 w-7 items-center justify-center rounded-full text-[#71818B] transition-all duration-200 hover:bg-[#193746] hover:text-white"
+              >
+                <Icon name={social.icon} size="xs" />
+              </a>
+            ))}
+          </div>
         </div>
       </div>
     </div>

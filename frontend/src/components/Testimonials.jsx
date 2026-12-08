@@ -1,200 +1,264 @@
-﻿import { useState, useEffect, useRef, useCallback } from 'react'
-import { starsFive } from '../assets/index.js'
-import { fetchTestimonials, fallbackTestimonials } from '../api/testimonialsApi.js'
-import './Testimonials.css'
+﻿
+import { useState, useEffect, useCallback } from 'react';
+import { useTestimonials } from '../hooks/queries/useInstituteQueries';
+import { Icon } from './UI/Icon.jsx';
+import Avatar from './UI/Avatar.jsx';
 
-function getInitials(name = '') {
-  const parts = String(name).trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return 'S'
-  if (parts.length === 1) return parts[0].charAt(0).toUpperCase()
-  return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase()
-}
-
-function getVisibleCardsCount() {
-  if (typeof window === 'undefined') return 3
-  if (window.innerWidth <= 680) return 1
-  if (window.innerWidth <= 1080) return 2
-  return 3
-}
-
-function FeedbackAvatar({ name, avatar }) {
-  const [imgError, setImgError] = useState(false)
-
-  useEffect(() => {
-    setImgError(false)
-  }, [avatar])
-
-  if (!avatar || imgError) {
-    return (
-      <div className="feedback__avatar feedback__avatar--initials" aria-hidden="true">
-        {getInitials(name)}
-      </div>
-    )
+function normalizeTestimonials(response) {
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.data)) return response.data;
+  if (Array.isArray(response?.data?.data)) {
+    return response.data.data;
   }
 
-  return (
-    <img
-      className="feedback__avatar"
-      src={avatar}
-      alt={name}
-      onError={() => setImgError(true)}
-    />
-  )
+  return [];
 }
 
-function FeedbackStars({ rating = 5 }) {
-  const score = Math.min(5, Math.max(1, Math.round(Number(rating) || 5)))
-  if (score === 5) {
-    return <img className="feedback__stars" src={starsFive} alt="Rated 5 out of 5" />
-  }
+function getVisibleCount() {
+  if (typeof window === 'undefined') return 1;
 
-  return (
-    <div className="feedback__stars--custom" aria-label={`Rated ${score} out of 5`}>
-      {'★'.repeat(score)}
-      <span className="feedback__stars--empty">{'★'.repeat(5 - score)}</span>
-    </div>
-  )
+  if (window.innerWidth >= 1024) return 3;
+  if (window.innerWidth >= 640) return 2;
+
+  return 1;
 }
 
 export default function Testimonials() {
-  const [feedback, setFeedback] = useState(fallbackTestimonials)
-  const [visibleCount, setVisibleCount] = useState(getVisibleCardsCount)
-  const [currentIndex, setCurrentIndex] = useState(0)
-  const [isPaused, setIsPaused] = useState(false)
-  const touchStartX = useRef(null)
+  const {
+    data: response,
+    isLoading,
+    isError,
+  } = useTestimonials();
+
+  const testimonials = normalizeTestimonials(response);
+
+  const [visible, setVisible] = useState(getVisibleCount);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  const maxIndex = Math.max(
+    0,
+    testimonials.length - visible
+  );
 
   useEffect(() => {
-    let mounted = true
-    fetchTestimonials().then((data) => {
-      if (mounted && Array.isArray(data) && data.length > 0) {
-        setFeedback(data)
-      }
-    })
+    const handleResize = () => {
+      setVisible(getVisibleCount());
+    };
+
+    window.addEventListener('resize', handleResize);
+
     return () => {
-      mounted = false
-    }
-  }, [])
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
 
   useEffect(() => {
-    const handleResize = () => setVisibleCount(getVisibleCardsCount())
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
+    setCurrentIndex((index) => Math.min(index, maxIndex));
+  }, [maxIndex]);
 
-  const effectiveVisible = Math.min(visibleCount, Math.max(feedback.length, 1))
-  const maxIndex = Math.max(0, feedback.length - effectiveVisible)
+  const next = useCallback(() => {
+    setCurrentIndex((index) =>
+      index >= maxIndex ? 0 : index + 1
+    );
+  }, [maxIndex]);
 
-  useEffect(() => {
-    setCurrentIndex((prev) => Math.min(prev, maxIndex))
-  }, [maxIndex])
-
-  const handleNext = useCallback(() => {
-    if (maxIndex === 0) return
-    setCurrentIndex((prev) => (prev >= maxIndex ? 0 : prev + 1))
-  }, [maxIndex])
-
-  const handlePrev = useCallback(() => {
-    if (maxIndex === 0) return
-    setCurrentIndex((prev) => (prev <= 0 ? maxIndex : prev - 1))
-  }, [maxIndex])
+  const previous = useCallback(() => {
+    setCurrentIndex((index) =>
+      index <= 0 ? maxIndex : index - 1
+    );
+  }, [maxIndex]);
 
   useEffect(() => {
-    if (maxIndex === 0 || isPaused) return
-    const timer = setInterval(handleNext, 4500)
-    return () => clearInterval(timer)
-  }, [maxIndex, isPaused, handleNext])
+    if (paused || maxIndex === 0) return;
 
-  const handleTouchStart = (e) => {
-    touchStartX.current = e.touches[0].clientX
-    setIsPaused(true)
-  }
+    const timer = setInterval(next, 6000);
 
-  const handleTouchEnd = (e) => {
-    if (touchStartX.current !== null) {
-      const diff = touchStartX.current - e.changedTouches[0].clientX
-      if (diff > 45) handleNext()
-      else if (diff < -45) handlePrev()
-      touchStartX.current = null
-    }
-    setIsPaused(false)
+    return () => clearInterval(timer);
+  }, [paused, maxIndex, next]);
+
+  if (isLoading) {
+    return (
+      <section className="section bg-ivory" id="feedback">
+        <div className="container">
+          <div className="section__head">
+            <span className="section__eyebrow">Student Stories</span>
+            <h2 className="section__title">Student Feedback</h2>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <div
+                key={index}
+                className="h-72 animate-pulse rounded-2xl bg-white"
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+    );
   }
 
   return (
     <section
-      className="testimonials section section--slate"
+      className="section bg-ivory"
       id="feedback"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
     >
-      <h2 className="testimonials__title">Our student feedback</h2>
+      <div className="container">
+        <div className="section__head">
+          <span className="section__eyebrow">Student Stories</span>
 
-      <div
-        className="testimonials__slider container"
-        role="region"
-        aria-roledescription="carousel"
-        aria-label="Student feedback slider"
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-      >
-        {maxIndex > 0 && (
-          <button
-            type="button"
-            className="testimonials__nav testimonials__nav--prev"
-            onClick={handlePrev}
-            aria-label="Previous feedback"
-          >
-            &#8249;
-          </button>
-        )}
+          <h2 className="section__title">
+            Experiences from
+            <span className="block text-red">Our Students</span>
+          </h2>
 
-        <div
-          className="testimonials__viewport"
-          style={{ '--cards-per-view': effectiveVisible }}
-        >
-          <ul
-            className="testimonials__track"
-            style={{
-              transform: `translateX(calc(-${currentIndex} * ((100% + 28px) / ${effectiveVisible})))`,
-            }}
-          >
-            {feedback.map((item) => (
-              <li className="feedback" key={item._id || item.name}>
-                <FeedbackAvatar name={item.name} avatar={item.avatar} />
-                <p className="feedback__name">{item.name}</p>
-                <FeedbackStars rating={item.rating} />
-                <p className="feedback__quote">{item.quote}</p>
-              </li>
-            ))}
-          </ul>
+          <p className="section__subtitle">
+            Read about the experiences of students
+            who have learned and prepared with Ohayo.
+          </p>
         </div>
 
-        {maxIndex > 0 && (
-          <button
-            type="button"
-            className="testimonials__nav testimonials__nav--next"
-            onClick={handleNext}
-            aria-label="Next feedback"
-          >
-            &#8250;
-          </button>
+        {isError ? (
+          <div className="rounded-2xl border border-border bg-white p-10 text-center">
+            <p className="text-muted">
+              Student feedback could not be loaded.
+            </p>
+          </div>
+        ) : testimonials.length === 0 ? (
+          <div className="rounded-2xl border border-border bg-white p-10 text-center">
+            <Icon
+              name="messageSquare"
+              size="xl"
+              className="mx-auto mb-4 text-gold"
+            />
+
+            <h3 className="font-display text-xl font-bold text-navy">
+              Student Stories Coming Soon
+            </h3>
+
+            <p className="mt-3 text-sm text-muted">
+              We look forward to sharing student experiences here.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="overflow-hidden px-10">
+
+
+              <div
+                className="flex transition-transform duration-500 ease-out"
+                style={{
+                  transform: `translateX(-${currentIndex * (100 / visible)}%)`,
+                }}
+              >
+                {testimonials.map((item) => (
+                  <div
+                    key={item._id || item.id}
+                    className="shrink-0 px-2 py-3"
+                    style={{ width: `${100 / visible}%` }}
+                  >
+                    <article className="group relative flex min-h-[270px] flex-col items-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg sm:p-6">
+
+                      {/* Decorative quote */}
+                      <span className="absolute right-4 top-2 font-serif text-6xl leading-none text-blue-50">
+                        “
+                      </span>
+
+                      {/* Avatar */}
+                      <div className="relative z-10 mb-3 rounded-full bg-gradient-to-br from-blue-600 to-amber-400 p-[2px]">
+                        <div className="rounded-full bg-white p-[2px]">
+                          <Avatar
+                            avatar={item.avatar}
+                            name={item.name}
+                            size="lg"
+                            className="rounded-full"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Name */}
+                      <h3 className="relative z-10 text-base font-bold text-slate-900">
+                        {item.name}
+                      </h3>
+
+                      {/* Location */}
+                      {item.location && (
+                        <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
+                          <Icon name="mapPin" size="xs" />
+                          {item.location}
+                        </p>
+                      )}
+
+                      {/* Fixed rating stars */}
+                      <div
+                        className="mt-3 flex items-center gap-1"
+                        aria-label={`Rating ${item.rating || 5} out of 5`}
+                      >
+                        {Array.from({ length: 5 }).map((_, index) => (
+                          <svg
+                            key={index}
+                            viewBox="0 0 24 24"
+                            className={`h-4 w-4 ${index < (item.rating ?? 5)
+                                ? "fill-amber-400 text-amber-400"
+                                : "fill-slate-200 text-slate-200"
+                              }`}
+                            aria-hidden="true"
+                          >
+                            <path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5z" />
+                          </svg>
+                        ))}
+                      </div>
+
+                      {/* Testimonial */}
+                      <p className="mt-3 text-[13px] leading-6 text-slate-600">
+                        “{item.quote || item.message}”
+                      </p>
+
+                      {/* Footer */}
+                      <div className="mt-auto pt-4">
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-600">
+                          Student Experience
+                        </span>
+                      </div>
+                    </article>
+                  </div>
+                ))}
+              </div>
+
+
+            </div>
+
+            {maxIndex > 0 && (
+              <div className="mt-8 flex items-center justify-center gap-4">
+                <button
+                  type="button"
+                  onClick={previous}
+                  aria-label="Previous testimonials"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-white text-navy transition hover:border-red hover:text-red"
+                >
+                  <Icon name="chevronLeft" size="lg" />
+                </button>
+
+                <span className="text-xs font-medium text-muted">
+                  {currentIndex + 1} / {maxIndex + 1}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={next}
+                  aria-label="Next testimonials"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-white text-navy transition hover:border-red hover:text-red"
+                >
+                  <Icon name="chevronRight" size="lg" />
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
-
-      {maxIndex > 0 && (
-        <div className="testimonials__dots" role="tablist" aria-label="Feedback slides">
-          {Array.from({ length: maxIndex + 1 }).map((_, idx) => (
-            <button
-              key={idx}
-              type="button"
-              role="tab"
-              aria-selected={currentIndex === idx}
-              aria-label={`Show feedback slide ${idx + 1}`}
-              className={`testimonials__dot ${currentIndex === idx ? 'is-active' : ''}`}
-              onClick={() => setCurrentIndex(idx)}
-            />
-          ))}
-        </div>
-      )}
     </section>
-  )
+  );
 }

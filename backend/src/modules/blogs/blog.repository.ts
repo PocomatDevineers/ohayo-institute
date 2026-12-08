@@ -1,47 +1,61 @@
 import Blog from './blog.model.js';
-import { BlogDocument, CreateBlogInput, UpdateBlogInput } from './blog.types.js';
-import { isDbConnected } from '../../config/database.js';
+import { BlogDocument, BlogQueryParams, PaginationMeta } from './blog.types.js';
+import { BaseRepository } from '../../shared/BaseRepository.js';
+import { FilterQuery, SortOrder } from 'mongoose';
 
-class BlogRepository {
-
-  async findAll(filter: Record<string, unknown> = {}): Promise<BlogDocument[]> {
-    if (isDbConnected()) {
-      const blogs = await (Blog as any).find(filter).sort({ order: 1 }).lean().exec();
-      return blogs as BlogDocument[];
-    }
-    throw new Error('Database not connected');
+class BlogRepository extends BaseRepository<any> {
+  constructor() {
+    super(Blog);
   }
 
-  async findById(id: string): Promise<BlogDocument | null> {
-    if (isDbConnected()) {
-      const blog = await (Blog as any).findById(id).lean().exec();
-      return blog as BlogDocument | null;
-    }
-    return null;
-  }
+  async findAllBlogs(params: BlogQueryParams = {}): Promise<{ blogs: BlogDocument[]; pagination: PaginationMeta }> {
+    const {
+      page = 1,
+      limit = 10,
+      type,
+      search,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+    } = params;
 
-  async create(data: CreateBlogInput): Promise<BlogDocument> {
-    if (isDbConnected()) {
-      const blog = new Blog(data);
-      return blog.save();
-    }
-    throw new Error('Database not connected');
-  }
+    // Build filter
+    const filter: FilterQuery<any> = {};
 
-  async updateById(id: string, data: UpdateBlogInput): Promise<BlogDocument | null> {
-    if (isDbConnected()) {
-      const blog = await (Blog as any).findByIdAndUpdate(id, data, { new: true, runValidators: true }).lean().exec();
-      return blog as BlogDocument | null;
+    if (type) {
+      filter.type = type;
     }
-    throw new Error('Database not connected');
-  }
 
-  async deleteById(id: string): Promise<BlogDocument | null> {
-    if (isDbConnected()) {
-      const blog = await (Blog as any).findByIdAndDelete(id).lean().exec();
-      return blog as BlogDocument | null;
+    if (search) {
+      filter.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { body: { $regex: search, $options: 'i' } },
+      ];
     }
-    throw new Error('Database not connected');
+
+    // Build sort
+    const sort: Record<string, SortOrder> = { [sortBy]: sortOrder === 'asc' ? 1 : -1 };
+
+    // Calculate skip for pagination
+    const skip = (page - 1) * limit;
+
+    // Execute query with pagination
+    const [blogs, totalItems] = await Promise.all([
+      this.model.find(filter).sort(sort).skip(skip).limit(limit).lean().exec(),
+      this.model.countDocuments(filter),
+    ]);
+
+    const totalPages = Math.ceil(totalItems / limit) || 1;
+
+    const pagination: PaginationMeta = {
+      currentPage: page,
+      totalPages,
+      totalItems,
+      itemsPerPage: limit,
+      hasNextPage: page < totalPages,
+      hasPrevPage: page > 1,
+    };
+
+    return { blogs: blogs as unknown as BlogDocument[], pagination };
   }
 }
 

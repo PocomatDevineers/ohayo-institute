@@ -1,138 +1,91 @@
-import './Journey.css'
 
-function IconBuildingColor() {
-  return (
-    <svg
-      width="36"
-      height="36"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#0284c7"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="4" y="3" width="16" height="18" rx="2" fill="#0284c7" fillOpacity="0.16" />
-      <path
-        d="M9 21v-4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4"
-        fill="#0284c7"
-        fillOpacity="0.32"
-        stroke="#0284c7"
-      />
-      <path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2" strokeWidth="2.2" />
-      <path d="M12 3V1M10 1h4" />
-    </svg>
-  )
-}
-
-function IconLocationPinColor() {
-  return (
-    <svg
-      width="36"
-      height="36"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#ef4444"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path
-        d="M21 10c0 6.5-9 12.5-9 12.5S3 16.5 3 10a9 9 0 1 1 18 0Z"
-        fill="#ef4444"
-        fillOpacity="0.16"
-      />
-      <circle cx="12" cy="10" r="3.2" fill="#ef4444" fillOpacity="0.35" stroke="#ef4444" />
-    </svg>
-  )
-}
-
-function IconGlobeColor() {
-  return (
-    <svg
-      width="36"
-      height="36"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#10b981"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9.5" fill="#10b981" fillOpacity="0.16" />
-      <path
-        d="M12 2.5a14 14 0 0 1 4.5 9.5 14 14 0 0 1-4.5 9.5 14 14 0 0 1-4.5-9.5 14 14 0 0 1 4.5-9.5Z"
-        fill="#10b981"
-        fillOpacity="0.22"
-      />
-      <line x1="2.5" y1="12" x2="21.5" y2="12" />
-    </svg>
-  )
-}
+import { Icon } from './UI/Icon.jsx';
 
 const MILESTONES = [
   {
-    icon: <IconBuildingColor />,
-    title: 'Established 2015 A.D.',
-    body: '10+ years of trusted service',
-    accent: '#0284c7',
-    bg: '#f0f9ff',
-    border: '#bae6fd',
+    number: '01',
+    icon: 'building',
+    title: 'Established in 2015',
+    description:
+      'Ohayo Educational Institute began its journey of supporting students interested in studying in Japan.',
   },
   {
-    icon: <IconLocationPinColor />,
-    title: 'Located at',
-    body: 'Newroad, Pokhara-9, Kaski, Nepal',
-    accent: '#ef4444',
-    bg: '#fef2f2',
-    border: '#fecaca',
+    number: '02',
+    icon: 'mapPin',
+    title: 'Based in Pokhara',
+    description:
+      'Our institute is located in Newroad, Pokhara-9, Kaski, Nepal.',
   },
   {
-    icon: <IconGlobeColor />,
-    title: 'Affiliated institutes',
-    body: '10+ institutes across Japan',
-    accent: '#10b981',
-    bg: '#ecfdf5',
-    border: '#a7f3d0',
+    number: '03',
+    icon: 'globe',
+    title: 'Connected with Japan',
+    description:
+      'We continue to build educational connections and guide students toward opportunities in Japan.',
   },
-]
+];
 
 export default function Journey() {
   return (
-    <section className="journey section section--cream" id="journey">
-      <div className="section__head container">
-        <h2 className="section__title">Our journey</h2>
-        <p className="section__subtitle">
-          Since 2015 A.D. we have guided students who want to study in Japan. You will find us at
-          Newroad, Pokhara-9, Kaski, Nepal.
-        </p>
-      </div>
+    <section className="section bg-white px-10" id="journey">
+      <div className="container">
+        <div className="section__head">
+          <span className="section__eyebrow">Our Story</span>
 
-      <ul className="journey__grid container">
-        {MILESTONES.map((item) => (
-          <li
-            className="journey-card"
-            key={item.title}
-            style={{
-              '--card-accent': item.accent,
-              '--card-bg': item.bg,
-              '--card-border': item.border,
-            }}
-          >
-            <div
-              className="journey-card__icon-box"
-              style={{ backgroundColor: item.bg, color: item.accent }}
-            >
-              {item.icon}
-            </div>
-            <h3 className="journey-card__title">{item.title}</h3>
-            <p className="journey-card__body">{item.body}</p>
-          </li>
-        ))}
-      </ul>
+          <h2 className="section__title">
+            A Journey Built on
+            <span className="block text-red">Education and Trust</span>
+          </h2>
+
+          <p className="section__subtitle">
+            Since 2015, our focus has been helping students
+            prepare for their educational journey in Japan.
+          </p>
+        </div>
+
+        <div className="relative">
+          <div className="absolute left-6 top-8 hidden h-[calc(100%-4rem)] w-px bg-border md:block md:left-1/2" />
+
+          <div className="space-y-6">
+            {MILESTONES.map((item, index) => (
+              <article
+                key={item.number}
+                className={`relative grid items-center gap-6 rounded-2xl border border-gray-100 bg-white p-6 sm:p-8 md:grid-cols-2 ${
+                  index % 2 === 1
+                    ? 'md:[&>*:first-child]:order-2'
+                    : ''
+                }`}
+              >
+                <div className="flex items-start gap-5">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-ivory text-red">
+                    <Icon name={item.icon} size="lg" />
+                  </div>
+
+                  <div>
+                    <span className="text-xs font-bold tracking-[0.15em] text-gold">
+                      MILESTONE {item.number}
+                    </span>
+
+                    <h3 className="mt-2 font-display text-xl font-bold text-navy sm:text-2xl">
+                      {item.title}
+                    </h3>
+
+                    <p className="mt-3 text-sm leading-7 text-muted">
+                      {item.description}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="hidden items-center justify-center md:flex">
+                  <span className="font-display text-7xl font-extrabold tracking-tight text-ivory">
+                    {item.number}
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </div>
     </section>
-  )
+  );
 }

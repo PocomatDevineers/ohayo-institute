@@ -1,129 +1,113 @@
-﻿import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
-import {
-  arrowTeal,
-  arrowRose,
-  arrowIndigo,
-  arrowAmber,
-} from '../assets/index.js'
-import { services as defaultServices } from '../data/services.js'
-import { fetchServices } from '../api/servicesApi.js'
-import './Services.css'
+﻿
+import { Link } from 'react-router-dom';
+import { Icon } from './UI/Icon.jsx';
+import { useServices } from '../hooks/queries/useInstituteQueries';
 
-export function ServiceIcon({ slug, size = 34 }) {
-  const props = {
-    width: size,
-    height: size,
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: '2',
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-    'aria-hidden': 'true',
-  }
+const SERVICE_ICONS = {
+  documentation: 'fileText',
+  'language-class': 'bookOpen',
+  'visa-processing': 'clipboardCheck',
+  counseling: 'messageCircle',
+};
 
-  switch (slug) {
-    case 'documentation':
-      return (
-        <svg {...props}>
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <polyline points="14 2 14 8 20 8" />
-          <line x1="16" y1="13" x2="8" y2="13" />
-          <line x1="16" y1="17" x2="8" y2="17" />
-        </svg>
-      )
-    case 'language-class':
-      return (
-        <svg {...props}>
-          <path d="m5 8 6 6" />
-          <path d="m4 14 6-6 2-3" />
-          <path d="M2 5h12" />
-          <path d="M7 2h1" />
-          <path d="m22 22-5-10-5 10" />
-          <path d="M14 18h6" />
-        </svg>
-      )
-    case 'visa-processing':
-      return (
-        <svg {...props}>
-          <rect x="2" y="4" width="20" height="16" rx="2" />
-          <path d="M7 15h0M2 9.5h20" />
-          <circle cx="8.5" cy="14" r="1.5" />
-          <path d="M13 14h5" />
-        </svg>
-      )
-    case 'counseling':
-    default:
-      return (
-        <svg {...props}>
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        </svg>
-      )
-  }
-}
-
-const ARROWS = {
-  counseling: arrowTeal,
-  documentation: arrowRose,
-  'language-class': arrowIndigo,
-  'visa-processing': arrowAmber,
+function ServiceSkeleton() {
+  return (
+    <div className="rounded-2xl border border-border bg-white p-7">
+      <div className="h-12 w-12 animate-pulse rounded-xl bg-ivory" />
+      <div className="mt-6 h-5 w-3/4 animate-pulse rounded bg-ivory" />
+      <div className="mt-4 h-4 w-full animate-pulse rounded bg-ivory" />
+      <div className="mt-2 h-4 w-2/3 animate-pulse rounded bg-ivory" />
+    </div>
+  );
 }
 
 export default function Services() {
-  const [servicesList, setServicesList] = useState(defaultServices)
-
-  useEffect(() => {
-    let mounted = true
-    fetchServices().then((data) => {
-      if (mounted && data && data.length > 0) {
-        setServicesList(data)
-      }
-    })
-    return () => {
-      mounted = false
-    }
-  }, [])
+  const {
+    data: servicesList = [],
+    isLoading,
+    isError,
+  } = useServices();
 
   return (
-    <section className="services section section--slate" id="services">
-      <div className="section__head container">
-        <h2 className="section__title">Our services</h2>
-        <p className="services__subtitle">
-          Everything your Japan-bound education needs, from the first enquiry to landing in Japan.
-        </p>
-      </div>
+    <section className="section bg-ivory" id="services">
+      <div className="container">
+        <div className="section__head">
+          <span className="section__eyebrow">What We Offer</span>
 
-      <ul className="services__grid container">
-        {servicesList.map((service) => {
-          const arrow = ARROWS[service.slug] || arrowTeal
-          return (
-            <li className="service-card" key={service.slug}>
-              <div
-                className="service-card__header"
-                style={{ backgroundImage: service.cardHeader }}
-              >
-                <span className="service-card__icon">
-                  <ServiceIcon slug={service.slug} size={34} />
-                </span>
-                <h3 className="service-card__title">{service.name}</h3>
-              </div>
+          <h2 className="section__title">
+            Services for Your
+            <span className="block text-red">Study Journey</span>
+          </h2>
 
-              <div className="service-card__body">
-                <p>{service.shortBody}</p>
-                <Link
-                  className="service-card__link"
-                  to={`/services/${service.slug}`}
-                  style={{ color: service.accent }}
+          <p className="section__subtitle">
+            Explore the support and services available
+            as you prepare to study in Japan.
+          </p>
+        </div>
+
+        {isLoading ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <ServiceSkeleton key={index} />
+            ))}
+          </div>
+        ) : isError ? (
+          <div className="rounded-2xl border border-border bg-white p-10 text-center">
+            <p className="font-semibold text-navy">
+              Unable to load services right now.
+            </p>
+            <p className="mt-2 text-sm text-muted">
+              Please try again later.
+            </p>
+          </div>
+        ) : servicesList.length === 0 ? (
+          <div className="rounded-2xl border border-border bg-white p-10 text-center">
+            <p className="font-semibold text-navy">
+              Services will be available soon.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {servicesList.map((service) => {
+              const icon =
+                SERVICE_ICONS[service.slug] || 'graduationCap';
+
+              return (
+                <article
+                  key={service.slug}
+                  className="premium-card group flex flex-col p-7"
                 >
-                  Learn more
-                  <img src={arrow} alt="" aria-hidden="true" />
-                </Link>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-ivory text-red transition group-hover:bg-red group-hover:text-white">
+                    <Icon name={icon} size="lg" />
+                  </div>
+
+                  <h3 className="mt-6 font-display text-lg font-bold text-navy">
+                    {service.title || service.name}
+                  </h3>
+
+                  <p className="mt-3 flex-1 text-sm leading-7 text-muted">
+                    {service.shortBody ||
+                      service.shortDescription ||
+                      service.description}
+                  </p>
+
+                  <Link
+                    to={`/services/${service.slug}`}
+                    className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-red"
+                  >
+                    Explore Service
+                    <Icon
+                      name="arrowRight"
+                      size="sm"
+                      className="transition-transform group-hover:translate-x-1"
+                    />
+                  </Link>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </section>
-  )
+  );
 }

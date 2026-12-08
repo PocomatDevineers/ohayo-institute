@@ -1,202 +1,313 @@
-import React, { useState, useEffect } from 'react'
-import { galleryApi, uploadApi } from '../api/apiClient.js'
-import Modal from '../components/Modal.jsx'
 
-export default function GalleryManager({ showToast }) {
-  const [items, setItems] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [activeCategory, setActiveCategory] = useState('All')
-  const [searchQuery, setSearchQuery] = useState('')
+import React, {
+  useMemo,
+  useCallback,
+  useState,
+  useEffect,
+} from 'react';
 
-  // Modal states
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState(null)
-  const [deletingId, setDeletingId] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
+import { galleryApi } from '../api/apiClient';
+import { useToast } from '../context/ToastContext';
+import { useManager } from '../hooks/useManager';
+import { useImageUpload } from '../hooks/useImageUpload';
+import { SearchInput } from '../components/ui/SearchInput';
+import { FilterChips } from '../components/ui/FilterChips';
+import { Pagination } from '../components/ui/Pagination';
+import {
+  ModalForm,
+  ConfirmationModal,
+} from '../components/modals/ModalForm';
+import { FormField } from '../components/forms/FormField';
+import { ImageUpload } from '../components/forms/ImageUpload';
 
-  // Form states
-  const [formMode, setFormMode] = useState('add') // 'add' or 'edit'
-  const [uploadType, setUploadType] = useState('url') // 'url' or 'file'
-  const [title, setTitle] = useState('')
-  const [imageUrl, setImageUrl] = useState('')
-  const [category, setCategory] = useState('Culture')
-  const [caption, setCaption] = useState('')
-  const [order, setOrder] = useState(0)
-  const [isFeatured, setIsFeatured] = useState(false)
-  const [selectedFile, setSelectedFile] = useState(null)
-  const [previewUrl, setPreviewUrl] = useState('')
+const GALLERY_CATEGORIES = [
+  { value: 'General', label: 'General' },
+  { value: 'Events', label: 'Events' },
+  { value: 'Classes', label: 'Classes' },
+  { value: 'Campus', label: 'Campus' },
+  { value: 'Students', label: 'Students' },
+];
 
-  const categories = ['All', 'Culture', 'Language Class', 'Achievements', 'Campus', 'Orientation', 'General']
+const INITIAL_FORM_DATA = {
+  title: '',
+  category: 'General',
+  imageUrl: '',
+  featured: false,
+  order: 0,
+  caption: '',
+};
 
-  const fetchItems = async () => {
-    try {
-      setLoading(true)
-      const res = await galleryApi.getAll()
-      setItems(res.data || [])
-    } catch (err) {
-      showToast(err.message || 'Failed to fetch gallery items', 'error')
-    } finally {
-      setLoading(false)
-    }
-  }
+// Different image heights for a balanced masonry-style grid.
+// Each class is explicitly listed so Tailwind can detect it.
+const IMAGE_SPANS = [
+  'row-span-[16]',
+  'row-span-[14]',
+  'row-span-[18]',
+  'row-span-[14]',
+  'row-span-[15]',
+  'row-span-[17]',
+  'row-span-[14]',
+  'row-span-[16]',
+  'row-span-[18]',
+  'row-span-[15]',
+];
 
+function GalleryIcon({ name, size = 22 }) {
+  const common = {
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.8,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': true,
+  };
+
+  const paths = {
+    close: <path d="m18 6-12 12M6 6l12 12" />,
+    left: <path d="m15 18-6-6 6-6" />,
+    right: <path d="m9 18 6-6-6-6" />,
+    edit: (
+      <>
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
+      </>
+    ),
+    delete: (
+      <>
+        <path d="M3 6h18" />
+        <path d="M8 6V4h8v2" />
+        <path d="m19 6-1 14H6L5 6" />
+        <path d="M10 11v5M14 11v5" />
+      </>
+    ),
+  };
+
+  return <svg {...common}>{paths[name]}</svg>;
+}
+
+export default function GalleryManager() {
+  const { showToast } = useToast();
+
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [previewIndex, setPreviewIndex] = useState(null);
+
+  const {
+    uploading: imageUploading,
+    handleFileUpload,
+    clearImage: clearImageUpload,
+  } = useImageUpload('gallery');
+
+  const {
+    items: galleryItems,
+    pagination,
+    isLoading,
+    searchQuery,
+    activeFilter,
+    pageSize,
+    isModalOpen,
+    editingItem,
+    formData,
+    createMutation,
+    updateMutation,
+    deleteMutation,
+    handleSearch,
+    handleFilterChange,
+    handlePageChange,
+    handlePageSizeChange,
+    openModal,
+    closeModal,
+    handleInputChange,
+    handleDelete,
+    setUploading,
+    setFormData,
+  } = useManager({
+    api: galleryApi,
+    queryKey: 'gallery',
+    initialFormData: INITIAL_FORM_DATA,
+    filterFields: [{ key: 'category', value: 'All' }],
+    onDelete: (id, mutate, items) => {
+      const item = items.find((i) => i._id === id);
+
+      if (item) {
+        setDeleteConfirm({ id, mutate, item });
+      }
+    },
+  });
+
+  const filterOptions = useMemo(
+    () => ['All', ...GALLERY_CATEGORIES.map((c) => c.value)],
+    []
+  );
+
+  // Fullscreen image preview
+  const closePreview = useCallback(() => {
+    setPreviewIndex(null);
+  }, []);
+
+  const showPreviousImage = useCallback(() => {
+    setPreviewIndex((current) => {
+      if (current === null || !galleryItems?.length) return current;
+
+      return current === 0
+        ? galleryItems.length - 1
+        : current - 1;
+    });
+  }, [galleryItems]);
+
+  const showNextImage = useCallback(() => {
+    setPreviewIndex((current) => {
+      if (current === null || !galleryItems?.length) return current;
+
+      return current === galleryItems.length - 1
+        ? 0
+        : current + 1;
+    });
+  }, [galleryItems]);
+
+  // Keyboard navigation
   useEffect(() => {
-    fetchItems()
-  }, [])
+    if (previewIndex === null) return;
 
-  const openAddModal = () => {
-    setFormMode('add')
-    setEditingItem(null)
-    setTitle('')
-    setImageUrl('')
-    setCategory('Culture')
-    setCaption('')
-    setOrder(items.length + 1)
-    setIsFeatured(false)
-    setSelectedFile(null)
-    setPreviewUrl('')
-    setUploadType('url')
-    setIsModalOpen(true)
-  }
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') closePreview();
+      if (event.key === 'ArrowLeft') showPreviousImage();
+      if (event.key === 'ArrowRight') showNextImage();
+    };
 
-  const openEditModal = (item) => {
-    setFormMode('edit')
-    setEditingItem(item)
-    setTitle(item.title || '')
-    setImageUrl(item.imageUrl || '')
-    setCategory(item.category || 'General')
-    setCaption(item.caption || '')
-    setOrder(item.order !== undefined ? item.order : 0)
-    setIsFeatured(Boolean(item.isFeatured))
-    setSelectedFile(null)
-    setPreviewUrl(item.imageUrl || '')
-    setUploadType('url')
-    setIsModalOpen(true)
-  }
+    const previousOverflow = document.body.style.overflow;
 
-  const openDeleteModal = (id) => {
-    setDeletingId(id)
-    setIsDeleteModalOpen(true)
-  }
+    window.addEventListener('keydown', handleKeyDown);
+    document.body.style.overflow = 'hidden';
 
-  const handleFileChange = async (e) => {
-    const file = e.target.files[0]
-    if (!file) return
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [
+    previewIndex,
+    closePreview,
+    showPreviousImage,
+    showNextImage,
+  ]);
 
-    setSelectedFile(file)
-    const localUrl = URL.createObjectURL(file)
-    setPreviewUrl(localUrl)
-  }
+  // Image upload
+  const handleGalleryImageUpload = useCallback(
+    async (file, currentUrl) => {
+      setUploading(true);
 
-  const handleSave = async (e) => {
-    e.preventDefault()
-    let finalImageUrl = imageUrl
+      try {
+        const result = await handleFileUpload(file, currentUrl);
 
-    try {
-      setSubmitting(true)
+        if (result) {
+          setFormData((prev) => ({
+            ...prev,
+            imageUrl: result.url,
+            publicId: result.publicId,
+          }));
 
-      // Upload file if selected
-      if (uploadType === 'file' && selectedFile) {
-        const uploadRes = await uploadApi.uploadImage(selectedFile)
-        if (uploadRes.success && uploadRes.url) {
-          finalImageUrl = uploadRes.url
-        } else {
-          throw new Error('Image file upload failed')
+          showToast('Image uploaded successfully!');
         }
+
+        return result;
+      } catch (err) {
+        showToast(err.message || 'Image upload failed', 'error');
+        return null;
+      } finally {
+        setUploading(false);
+      }
+    },
+    [handleFileUpload, setFormData, setUploading, showToast]
+  );
+
+  // Form submit
+  const handleFormSubmit = useCallback(
+    (e) => {
+      e.preventDefault();
+
+      const submitData = { ...formData };
+
+      if (!submitData.publicId) {
+        delete submitData.publicId;
       }
 
-      if (!finalImageUrl) {
-        showToast('Please provide an image URL or upload an image file.', 'error')
-        setSubmitting(false)
-        return
-      }
-
-      const payload = {
-        title: title || 'Ohayo Educational Institute',
-        imageUrl: finalImageUrl,
-        category,
-        caption,
-        order: Number(order) || 0,
-        isFeatured,
-      }
-
-      if (formMode === 'add') {
-        const res = await galleryApi.create(payload)
-        showToast(res.message || 'Photo added to gallery successfully!')
+      if (editingItem) {
+        updateMutation.mutate({
+          id: editingItem._id,
+          itemData: submitData,
+        });
       } else {
-        const res = await galleryApi.update(editingItem._id, payload)
-        showToast(res.message || 'Gallery photo updated successfully!')
+        createMutation.mutate(submitData);
       }
+    },
+    [formData, editingItem, updateMutation, createMutation]
+  );
 
-      setIsModalOpen(false)
-      fetchItems()
-    } catch (err) {
-      showToast(err.message || 'Failed to save gallery photo', 'error')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+  // Clear image
+  const handleClearImage = useCallback(() => {
+    clearImageUpload();
 
-  const handleDelete = async () => {
-    if (!deletingId) return
-    try {
-      setSubmitting(true)
-      const res = await galleryApi.delete(deletingId)
-      showToast(res.message || 'Photo removed from gallery!')
-      setIsDeleteModalOpen(false)
-      setDeletingId(null)
-      fetchItems()
-    } catch (err) {
-      showToast(err.message || 'Failed to delete photo', 'error')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+    setFormData((prev) => ({
+      ...prev,
+      imageUrl: '',
+      publicId: '',
+    }));
+  }, [clearImageUpload, setFormData]);
 
-  // Filtered items
-  const filtered = items.filter((item) => {
-    const matchesCategory =
-      activeCategory === 'All' || item.category?.toLowerCase() === activeCategory.toLowerCase()
-    const matchesSearch =
-      item.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.caption?.toLowerCase().includes(searchQuery.toLowerCase())
-    return matchesCategory && matchesSearch
-  })
+  // Confirm delete
+  const handleConfirmDelete = useCallback(() => {
+    if (!deleteConfirm || deleteMutation.isPending) return;
+
+    deleteConfirm.mutate(deleteConfirm.id, {
+      onSuccess: () => {
+        setDeleteConfirm(null);
+      },
+      onError: (err) => {
+        showToast(err.message || 'Failed to delete gallery photo', 'error');
+      },
+    });
+  }, [deleteConfirm, deleteMutation, showToast]);
+
+  const modalTitle = editingItem
+    ? 'Edit Gallery Photo'
+    : 'Add New Photo';
 
   return (
-    <div>
-      <div className="manager-header">
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <div className="search-input-wrap">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-            <input
-              type="text"
-              placeholder="Search gallery photos..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
+    <div className="flex flex-col gap-12">
 
-          <div className="filter-chips">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                className={`filter-chip ${activeCategory === cat ? 'active' : ''}`}
-                onClick={() => setActiveCategory(cat)}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+      {/* Header and filters */}
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex flex-wrap items-center gap-3">
+          <SearchInput
+            value={searchQuery}
+            onChange={handleSearch}
+            placeholder="Search photos..."
+            minWidth="250px"
+          />
+
+          <FilterChips
+            options={filterOptions}
+            active={activeFilter}
+            onChange={handleFilterChange}
+            variant="outline"
+          />
         </div>
 
-        <button type="button" className="btn-add" onClick={openAddModal}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+        <button
+          type="button"
+          className="btn-add"
+          onClick={() => openModal()}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+          >
             <line x1="12" y1="5" x2="12" y2="19" />
             <line x1="5" y1="12" x2="19" y2="12" />
           </svg>
@@ -204,224 +315,283 @@ export default function GalleryManager({ showToast }) {
         </button>
       </div>
 
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: '48px', color: '#64748b' }}>
-          Loading gallery photos...
-        </div>
-      ) : filtered.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '48px', background: 'white', borderRadius: '12px' }}>
-          <p style={{ color: '#64748b', fontSize: '15px' }}>No photos found matching your criteria.</p>
-          <button type="button" className="btn-add" style={{ margin: '16px auto 0' }} onClick={openAddModal}>
-            Add First Photo
-          </button>
-        </div>
-      ) : (
-        <div className="gallery-grid">
-          {filtered.map((item) => (
-            <div className="gallery-card" key={item._id}>
-              <div className="gallery-card-img-wrap">
-                <img src={item.imageUrl} alt={item.title} />
-                <span className="badge-category">{item.category}</span>
-                <span className="badge-order">#{item.order || 0}</span>
-              </div>
-              <div className="gallery-card-body">
-                <h3 className="gallery-card-title">{item.title}</h3>
-                <p className="gallery-card-caption">
-                  {item.caption || 'No caption provided.'}
-                </p>
-                <div className="card-actions">
-                  <button
-                    type="button"
-                    className="btn-card-action"
-                    onClick={() => openEditModal(item)}
-                  >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M12 20h9" />
-                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                    </svg>
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-card-action danger"
-                    onClick={() => openDeleteModal(item._id)}
-                  >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="3 6 5 6 21 6" />
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                    </svg>
-                    Delete
-                  </button>
-                </div>
-              </div>
+      {/* Gallery area - padding creates visible space below filters */}
+      <div className="w-full mt-12 pt-4">
+
+        {isLoading ? (
+          <div className="grid grid-cols-1 auto-rows-[8px] gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, index) => (
+              <div
+                key={index}
+                className={`overflow-hidden rounded-xl bg-gray-100 animate-pulse ${
+                  IMAGE_SPANS[index % IMAGE_SPANS.length]
+                }`}
+              />
+            ))}
+          </div>
+        ) : galleryItems.length === 0 ? (
+          <div className="rounded-2xl border border-gray-200 bg-white px-6 py-20 text-center">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gray-100 text-gray-400">
+              <GalleryIcon name="delete" size={25} />
             </div>
-          ))}
+
+            <p className="text-sm text-gray-500">
+              No photos found in this category.
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Responsive masonry-style grid */}
+            <div className="grid grid-cols-1 auto-rows-[8px] gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+
+              {galleryItems.map((item, index) => (
+                <div
+                  key={item._id}
+                  className={`group relative min-h-0 overflow-hidden rounded-xl bg-gray-100 ${
+                    IMAGE_SPANS[index % IMAGE_SPANS.length]
+                  }`}
+                >
+                  {/* Image */}
+                  <button
+                    type="button"
+                    onClick={() => setPreviewIndex(index)}
+                    className="absolute inset-0 z-0 block h-full w-full cursor-zoom-in"
+                    aria-label={`Preview gallery image ${index + 1}`}
+                  >
+                    <img
+                      src={item.imageUrl || '/placeholder.jpg'}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </button>
+
+                  {/* Hover action buttons */}
+                  <div className="pointer-events-none absolute inset-0 z-10 flex items-end justify-end bg-gradient-to-t from-black/50 via-transparent to-transparent p-3 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100">
+                    <div className="pointer-events-auto flex items-center gap-2">
+
+                      <button
+                        type="button"
+                        onClick={() => openModal(item)}
+                        title="Edit photo"
+                        aria-label="Edit photo"
+                        className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-gray-700 shadow-lg transition hover:bg-gray-100"
+                      >
+                        <GalleryIcon name="edit" size={18} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(item._id)}
+                        disabled={deleteMutation.isPending}
+                        title="Delete photo"
+                        aria-label="Delete photo"
+                        className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-red-600 shadow-lg transition hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <GalleryIcon name="delete" size={18} />
+                      </button>
+
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Pagination */}
+            <div className="mt-6">
+              <Pagination
+                pagination={pagination}
+                onPageChange={handlePageChange}
+                onPageSizeChange={handlePageSizeChange}
+                pageSize={pageSize}
+              />
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Fullscreen image preview */}
+      {previewIndex !== null && galleryItems[previewIndex] && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-4"
+          onClick={closePreview}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Gallery image preview"
+        >
+          {/* Close */}
+          <button
+            type="button"
+            onClick={closePreview}
+            aria-label="Close preview"
+            className="absolute right-5 top-5 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+          >
+            <GalleryIcon name="close" size={24} />
+          </button>
+
+          {/* Previous */}
+          {galleryItems.length > 1 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                showPreviousImage();
+              }}
+              aria-label="Previous image"
+              className="absolute left-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/25 sm:left-6 sm:h-14 sm:w-14"
+            >
+              <GalleryIcon name="left" size={28} />
+            </button>
+          )}
+
+          {/* Main image */}
+          <div
+            className="flex h-full w-full max-w-7xl items-center justify-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              key={galleryItems[previewIndex]._id}
+              src={
+                galleryItems[previewIndex].imageUrl ||
+                '/placeholder.jpg'
+              }
+              alt=""
+              className="max-h-[85vh] max-w-full rounded-lg object-contain"
+            />
+          </div>
+
+          {/* Next */}
+          {galleryItems.length > 1 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                showNextImage();
+              }}
+              aria-label="Next image"
+              className="absolute right-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/25 sm:right-6 sm:h-14 sm:w-14"
+            >
+              <GalleryIcon name="right" size={28} />
+            </button>
+          )}
+
+          {/* Image counter */}
+          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-white/10 px-4 py-2 text-sm text-white backdrop-blur-md">
+            {previewIndex + 1} / {galleryItems.length}
+          </div>
         </div>
       )}
 
-      {/* Add / Edit Photo Modal */}
-      <Modal
+      {/* Add / Edit modal */}
+      <ModalForm
         isOpen={isModalOpen}
-        onClose={() => !submitting && setIsModalOpen(false)}
-        title={formMode === 'add' ? 'Add New Gallery Photo' : 'Edit Gallery Photo'}
+        onClose={closeModal}
+        title={modalTitle}
+        maxWidth="500px"
+        onSubmit={handleFormSubmit}
+        submitting={
+          createMutation.isPending ||
+          updateMutation.isPending ||
+          imageUploading
+        }
+        submitText={editingItem ? 'Save Changes' : 'Add Photo'}
       >
-        <form onSubmit={handleSave}>
-          <div className="form-group">
-            <label className="form-label">Photo Title</label>
-            <input
-              type="text"
-              className="form-input"
-              placeholder="e.g. Tanabata Festival Celebration"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
+        <div className="flex flex-col gap-4">
+
+          <FormField
+            label="Photo Title"
+            name="title"
+            value={formData.title}
+            onChange={handleInputChange}
+            placeholder="E.g. Classroom Activity"
+            required
+          />
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormField
+              as="select"
+              label="Category"
+              name="category"
+              value={formData.category}
+              onChange={handleInputChange}
               required
+            >
+              {GALLERY_CATEGORIES.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </FormField>
+
+            <FormField
+              label="Display Order"
+              name="order"
+              type="number"
+              value={formData.order}
+              onChange={handleInputChange}
             />
           </div>
 
-          <div className="form-row">
-            <div className="form-group">
-              <label className="form-label">Category</label>
-              <select
-                className="form-select"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              >
-                <option value="Culture">Culture</option>
-                <option value="Language Class">Language Class</option>
-                <option value="Achievements">Achievements</option>
-                <option value="Campus">Campus</option>
-                <option value="Orientation">Orientation</option>
-                <option value="General">General</option>
-              </select>
-            </div>
+          <ImageUpload
+            value={formData.imageUrl}
+            onChange={() => {}}
+            onUpload={handleGalleryImageUpload}
+            uploading={imageUploading}
+            label="Image Source"
+            accept="image/*"
+            previewSize={150}
+            circular={false}
+          />
 
-            <div className="form-group">
-              <label className="form-label">Display Order</label>
-              <input
-                type="number"
-                className="form-input"
-                value={order}
-                onChange={(e) => setOrder(e.target.value)}
-                min="0"
-              />
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Image Source</label>
-            <div className="upload-switch-tabs">
-              <button
-                type="button"
-                className={`upload-tab-btn ${uploadType === 'url' ? 'active' : ''}`}
-                onClick={() => setUploadType('url')}
-              >
-                Image URL / Asset Path
-              </button>
-              <button
-                type="button"
-                className={`upload-tab-btn ${uploadType === 'file' ? 'active' : ''}`}
-                onClick={() => setUploadType('file')}
-              >
-                Upload from Computer
-              </button>
-            </div>
-
-            {uploadType === 'url' ? (
-              <input
-                type="text"
-                className="form-input"
-                placeholder="https://... or /src/assets/..."
-                value={imageUrl}
-                onChange={(e) => {
-                  setImageUrl(e.target.value)
-                  setPreviewUrl(e.target.value)
-                }}
-              />
-            ) : (
-              <input
-                type="file"
-                className="form-input"
-                accept="image/*"
-                onChange={handleFileChange}
-              />
-            )}
-
-            {previewUrl && (
-              <div className="image-preview-box">
-                <img src={previewUrl} alt="Preview" onError={() => setPreviewUrl('')} />
-              </div>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Caption / Description</label>
-            <textarea
-              className="form-textarea"
-              placeholder="Brief description of this photo or event..."
-              value={caption}
-              onChange={(e) => setCaption(e.target.value)}
-            />
-          </div>
-
-          <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <input
-              type="checkbox"
-              id="isFeatured"
-              checked={isFeatured}
-              onChange={(e) => setIsFeatured(e.target.checked)}
-            />
-            <label htmlFor="isFeatured" style={{ fontSize: '13px', fontWeight: '600' }}>
-              Feature this photo prominently on the website
-            </label>
-          </div>
-
-          <div className="modal-footer" style={{ margin: '16px -24px -24px', padding: '16px 24px' }}>
+          {formData.imageUrl && (
             <button
               type="button"
               className="btn-secondary"
-              onClick={() => setIsModalOpen(false)}
-              disabled={submitting}
+              onClick={handleClearImage}
             >
-              Cancel
+              Remove Image
             </button>
-            <button type="submit" className="btn-add" disabled={submitting}>
-              {submitting ? 'Saving Photo...' : formMode === 'add' ? 'Save to Gallery' : 'Update Photo'}
-            </button>
-          </div>
-        </form>
-      </Modal>
+          )}
 
-      {/* Delete Confirmation Modal */}
-      <Modal
-        isOpen={isDeleteModalOpen}
-        onClose={() => !submitting && setIsDeleteModalOpen(false)}
-        title="Confirm Photo Deletion"
-        maxWidth="440px"
-      >
-        <p style={{ color: '#475569', fontSize: '14px', marginBottom: '20px' }}>
-          Are you sure you want to delete this photo from the gallery? This action is permanent and will
-          immediately remove it from the public website.
-        </p>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => setIsDeleteModalOpen(false)}
-            disabled={submitting}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn-card-action danger"
-            style={{ padding: '8px 16px', fontWeight: '700' }}
-            onClick={handleDelete}
-            disabled={submitting}
-          >
-            {submitting ? 'Deleting...' : 'Yes, Delete Photo'}
-          </button>
+          <FormField
+            as="textarea"
+            label="Caption / Description"
+            name="caption"
+            value={formData.caption}
+            onChange={handleInputChange}
+            placeholder="Short description of the photo..."
+          />
+
+          <FormField
+            type="checkbox"
+            label="Feature this photo on homepage"
+            name="featured"
+            checked={formData.featured}
+            onChange={handleInputChange}
+          />
+
         </div>
-      </Modal>
+      </ModalForm>
+
+      {/* Delete confirmation */}
+      <ConfirmationModal
+        isOpen={Boolean(deleteConfirm)}
+        onClose={() => {
+          if (!deleteMutation.isPending) {
+            setDeleteConfirm(null);
+          }
+        }}
+        onConfirm={handleConfirmDelete}
+        title="Delete Gallery Photo"
+        message="Are you sure you want to delete the photo"
+        itemName={deleteConfirm?.item?.title || ''}
+        warning="This action cannot be undone. The photo will be permanently deleted."
+        confirmText="Yes, Delete"
+        cancelText="Cancel"
+        confirming={deleteMutation.isPending}
+        variant="danger"
+      />
+
     </div>
-  )
+  );
 }

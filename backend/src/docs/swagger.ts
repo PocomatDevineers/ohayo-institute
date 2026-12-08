@@ -77,6 +77,78 @@ const swaggerOptions: swaggerJsdoc.Options = {
             },
           },
         },
+        LoginInput: {
+          type: 'object',
+          required: ['email', 'password'],
+          properties: {
+            email: {
+              type: 'string',
+              format: 'email',
+              maxLength: 100,
+              description: 'Admin email address',
+              example: 'admin@example.com',
+            },
+            password: {
+              type: 'string',
+              minLength: 8,
+              description: 'Admin password',
+            },
+          },
+        },
+        LoginResponse: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean', example: true },
+            message: { type: 'string', example: 'Login successful' },
+            data: {
+              type: 'object',
+              properties: {
+                admin: {
+                  type: 'object',
+                  properties: {
+                    id: { type: 'string', example: '64f8a1b2c3d4e5f6a7b8c9d0' },
+                    email: { type: 'string', example: 'admin@example.com' },
+                    name: { type: 'string', example: 'Admin User' },
+                    role: { type: 'string', example: 'super_admin' },
+                  },
+                },
+                accessToken: { type: 'string', description: 'JWT access token' },
+                refreshToken: { type: 'string', description: 'JWT refresh token' },
+              },
+            },
+          },
+        },
+        RefreshInput: {
+          type: 'object',
+          properties: {
+            refreshToken: {
+              type: 'string',
+              description: 'JWT refresh token',
+            },
+          },
+        },
+        TokenResponse: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean', example: true },
+            message: { type: 'string', example: 'Token refreshed successfully' },
+            data: {
+              type: 'object',
+              properties: {
+                accessToken: { type: 'string', description: 'New JWT access token' },
+              },
+            },
+          },
+        },
+        AdminProfile: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', example: '64f8a1b2c3d4e5f6a7b8c9d0' },
+            name: { type: 'string', example: 'Admin User' },
+            email: { type: 'string', example: 'admin@example.com' },
+            role: { type: 'string', example: 'super_admin' },
+          },
+        },
         ContactResponse: {
           type: 'object',
           properties: {

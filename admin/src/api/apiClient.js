@@ -1,194 +1,264 @@
-const API_BASE_URL =`${import.meta.env.VITE_API_URL}/api`
+import axios from 'axios';
 
-export function getToken() {
-  return localStorage.getItem('ohayo_admin_token')
-}
+const API_BASE_URL = '/api';
 
-export function setToken(token) {
-  if (token) {
-    localStorage.setItem('ohayo_admin_token', token)
-  } else {
-    localStorage.removeItem('ohayo_admin_token')
-  }
-}
+const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 15000,
+  withCredentials: true,
+  headers: {
+    Accept: 'application/json',
+  },
+});
 
-export function removeToken() {
-  localStorage.removeItem('ohayo_admin_token')
-}
+// --------------------------------------------------
+// Axios response interceptor
+// Handles expired access tokens, rate limits, and error messages.
+// --------------------------------------------------
 
-async function request(endpoint, options = {}) {
+let refreshPromise = null;
 
-  console.log(API_BASE_URL)
-  const token = getToken()
-  const headers = {
-    ...options.headers,
-  }
+apiClient.interceptors.response.use(
+  (response) => response,
 
-  // Only set application/json if not sending FormData
-  if (!(options.body instanceof FormData)) {
-    headers['Content-Type'] = 'application/json'
-  }
+  async (error) => {
+    const originalRequest = error.config;
+    const status = error.response?.status;
 
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`
-  }
-
-  try {
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      ...options,
-      headers,
-    })
-
-    const data = await response.json().catch(() => ({}))
-
-    if (!response.ok) {
-      if (response.status === 401 && !endpoint.includes('/login')) {
-        // Token expired or invalid
-        removeToken()
-        window.dispatchEvent(new Event('auth:unauthorized'))
-      }
-      if (response.status === 500 || response.status === 504) {
-        throw new Error(
-          data.message || 'Server timeout or connection issue. Please ensure backend is running.'
-        )
-      }
-      throw new Error(data.message || `Request failed with status ${response.status}`)
+    if (!originalRequest || !error.response) {
+      return Promise.reject(error);
     }
 
-    return data
-  } catch (error) {
-    if (error.name === 'TypeError' && error.message.includes('fetch')) {
-      throw new Error('Cannot connect to backend server. Please verify port 5000 is running.')
-    }
-    throw error
-  }
-}
+    // Handle rate limiting: retry once.
+    if (status === 429) {
+      if (originalRequest._rateLimitRetry) {
+        return Promise.reject(error);
+      }
 
+      originalRequest._rateLimitRetry = true;
+
+      const retryAfter = Number(
+        error.response.headers?.['retry-after']
+      );
+
+      const delay = Number.isFinite(retryAfter) && retryAfter > 0
+        ? retryAfter * 1000
+        : 2000;
+
+      await new Promise((resolve) => setTimeout(resolve, delay));
+
+      return apiClient(originalRequest);
+    }
+
+    // Only refresh access tokens for 401 responses.
+    if (status !== 401) {
+      // Extract and propagate server error message
+      const serverMessage = error.response?.data?.message ||
+        error.response?.data?.error ||
+        error.response?.statusText ||
+        'An unexpected error occurred';
+
+      // Reject with enhanced error object containing server message
+      const enhancedError = new Error(serverMessage);
+      enhancedError.statusCode = status;
+      enhancedError.responseData = error.response.data;
+      throw enhancedError;
+    }
+
+    const requestUrl = originalRequest.url || '';
+
+    // Never refresh authentication endpoints.
+    const isAuthEndpoint = [
+      '/admin/login',
+      '/admin/refresh',
+      '/admin/logout',
+    ].some((endpoint) => requestUrl.includes(endpoint));
+
+    if (isAuthEndpoint || originalRequest._retry) {
+      window.dispatchEvent(new Event('auth:unauthorized'));
+      return Promise.reject(error);
+    }
+
+    originalRequest._retry = true;
+
+    try {
+      // Multiple failed requests share one refresh operation.
+      if (!refreshPromise) {
+        refreshPromise = apiClient
+          .post('/admin/refresh')
+          .finally(() => {
+            refreshPromise = null;
+          });
+      }
+
+      await refreshPromise;
+
+      // The backend has now set the new access-token cookie.
+      return apiClient(originalRequest);
+    } catch (refreshError) {
+      window.dispatchEvent(new Event('auth:unauthorized'));
+
+      // Extract error message from refresh failure
+      const refreshMessage = refreshError.response?.data?.message ||
+        refreshError.response?.data?.error ||
+        'Session expired, please log in again';
+
+      const enhancedError = new Error(refreshMessage);
+      enhancedError.statusCode = refreshError.status;
+      throw enhancedError;
+    }
+  }
+);
+
+// --------------------------------------------------
+// Helper for query parameters
+// --------------------------------------------------
+
+const buildQuery = (params = {}) => {
+  const searchParams = new URLSearchParams();
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      searchParams.append(key, String(value));
+    }
+  });
+
+  const query = searchParams.toString();
+
+  return query ? `?${query}` : '';
+};
+
+// --------------------------------------------------
 // Authentication API
+// --------------------------------------------------
+
 export const authApi = {
-  login: async (email, password) => {
-    return await request('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    })
-  },
-  getMe: async () => {
-    return await request('/auth/me', {
-      method: 'GET',
-    })
-  },
-}
+  login: (email, password) =>
+    apiClient.post('/admin/login', {
+      email,
+      password,
+    }),
 
-// Gallery API (CRUD)
+  getMe: () =>
+    apiClient.get('/admin/me'),
+
+  logout: () =>
+    apiClient.post('/admin/logout'),
+
+  refreshToken: () =>
+    apiClient.post('/admin/refresh'),
+};
+
+// --------------------------------------------------
+// Gallery API
+// --------------------------------------------------
+
 export const galleryApi = {
-  getAll: async (category = '') => {
-    const q = category ? `?category=${encodeURIComponent(category)}` : ''
-    return await request(`/gallery${q}`)
-  },
-  getById: async (id) => {
-    return await request(`/gallery/${id}`)
-  },
-  create: async (itemData) => {
-    return await request('/gallery', {
-      method: 'POST',
-      body: JSON.stringify(itemData),
-    })
-  },
-  update: async (id, itemData) => {
-    return await request(`/gallery/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(itemData),
-    })
-  },
-  delete: async (id) => {
-    return await request(`/gallery/${id}`, {
-      method: 'DELETE',
-    })
-  },
-}
+  getAll: (params = {}) =>
+    apiClient.get(`/gallery${buildQuery(params)}`),
 
-// Blogs API (CRUD)
+  getById: (id) =>
+    apiClient.get(`/gallery/${id}`),
+
+  create: (itemData) =>
+    apiClient.post('/gallery', itemData),
+
+  update: (id, itemData) =>
+    apiClient.patch(`/gallery/${id}`, itemData),
+
+  delete: (id) =>
+    apiClient.delete(`/gallery/${id}`),
+
+  getCategories: () =>
+    apiClient.get('/gallery/categories'),
+};
+
+// --------------------------------------------------
+// Blogs API
+// --------------------------------------------------
+
 export const blogsApi = {
-  getAll: async (type = '') => {
-    const q = type ? `?type=${encodeURIComponent(type)}` : ''
-    return await request(`/blogs${q}`)
-  },
-  getById: async (id) => {
-    return await request(`/blogs/${id}`)
-  },
-  create: async (blogData) => {
-    return await request('/blogs', {
-      method: 'POST',
-      body: JSON.stringify(blogData),
-    })
-  },
-  update: async (id, blogData) => {
-    return await request(`/blogs/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(blogData),
-    })
-  },
-  delete: async (id) => {
-    return await request(`/blogs/${id}`, {
-      method: 'DELETE',
-    })
-  },
-}
+  getAll: (params = {}) =>
+    apiClient.get(`/blogs${buildQuery(params)}`),
 
+  getById: (id) =>
+    apiClient.get(`/blogs/${id}`),
+
+  create: (blogData) =>
+    apiClient.post('/blogs', blogData),
+
+  update: (id, blogData) =>
+    apiClient.patch(`/blogs/${id}`, blogData),
+
+  delete: (id) =>
+    apiClient.delete(`/blogs/${id}`),
+};
+
+// --------------------------------------------------
 // Image upload API
+// --------------------------------------------------
+
 export const uploadApi = {
-  uploadImage: async (file) => {
-    const formData = new FormData()
-    formData.append('image', file)
-    return await request('/upload', {
-      method: 'POST',
-      body: formData,
-    })
-  },
-}
+  uploadImage: (file, folder = 'ohayo-institute') => {
+    const formData = new FormData();
 
+    formData.append('image', file);
+    formData.append('folder', folder);
+
+    return apiClient.post('/upload', formData);
+  },
+
+  updateImage: (file, oldUrl, folder = 'ohayo-institute') => {
+    const formData = new FormData();
+
+    formData.append('image', file);
+    formData.append('url', oldUrl);
+    formData.append('folder', folder);
+
+    return apiClient.put('/upload', formData);
+  },
+};
+
+// --------------------------------------------------
 // Health check API
+// --------------------------------------------------
+
 export const healthApi = {
-  check: async () => {
-    return await request('/health')
-  },
-}
+  check: () =>
+    apiClient.get('/health'),
+};
 
-// Contact inquiries API
+// --------------------------------------------------
+// Contact API
+// --------------------------------------------------
+
 export const contactApi = {
-  getAll: async () => {
-    return await request('/contact')
-  },
-  delete: async (id) => {
-    return await request(`/contact/${id}`, {
-      method: 'DELETE',
-    })
-  },
-}
+  getAll: (params = {}) =>
+    apiClient.get(`/contact${buildQuery(params)}`),
 
-// Student Feedback / Testimonials API (CRUD)
+  delete: (id) =>
+    apiClient.delete(`/contact/${id}`),
+};
+
+// --------------------------------------------------
+// Testimonials API
+// --------------------------------------------------
+
 export const testimonialsApi = {
-  getAll: async () => {
-    return await request('/testimonials')
-  },
-  getById: async (id) => {
-    return await request(`/testimonials/${id}`)
-  },
-  create: async (testimonialData) => {
-    return await request('/testimonials', {
-      method: 'POST',
-      body: JSON.stringify(testimonialData),
-    })
-  },
-  update: async (id, testimonialData) => {
-    return await request(`/testimonials/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(testimonialData),
-    })
-  },
-  delete: async (id) => {
-    return await request(`/testimonials/${id}`, {
-      method: 'DELETE',
-    })
-  },
-}
+  getAll: (params = {}) =>
+    apiClient.get(`/testimonials${buildQuery(params)}`),
+
+  getById: (id) =>
+    apiClient.get(`/testimonials/${id}`),
+
+  create: (testimonialData) =>
+    apiClient.post('/testimonials', testimonialData),
+
+  update: (id, testimonialData) =>
+    apiClient.patch(`/testimonials/${id}`, testimonialData),
+
+  delete: (id) =>
+    apiClient.delete(`/testimonials/${id}`),
+};
+
+export default apiClient;

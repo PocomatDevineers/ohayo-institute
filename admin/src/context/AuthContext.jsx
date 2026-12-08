@@ -1,93 +1,196 @@
-import React, { createContext, useContext, useState, useEffect } from 'react'
-import { authApi, getToken, setToken, removeToken } from '../api/apiClient.js'
 
-const AuthContext = createContext(null)
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [token, setAuthToken] = useState(getToken())
-  const [isLoading, setIsLoading] = useState(true)
+import { useNavigate } from 'react-router-dom';
+import { authApi } from '../api/apiClient';
+
+const AuthContext = createContext(null);
+
+export const useAuth = () => useContext(AuthContext);
+
+export const AuthProvider = ({ children }) => {
+  const navigate = useNavigate();
+
+  const [user, setUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const initializedRef = useRef(false);
+
+  // --------------------------------------------------
+  // Initialize authentication on application startup
+  // --------------------------------------------------
 
   useEffect(() => {
-    async function verifySession() {
-      const savedToken = getToken()
-      if (!savedToken) {
-        setIsLoading(false)
-        return
-      }
+    if (initializedRef.current) {
+      return;
+    }
 
+    initializedRef.current = true;
+
+    const initializeAuth = async () => {
       try {
-        const res = await authApi.getMe()
-        if (res.success && res.user) {
-          setUser(res.user)
-          setAuthToken(savedToken)
-        } else {
-          removeToken()
-          setUser(null)
-          setAuthToken(null)
+        const response = await authApi.getMe();
+
+        const admin =
+          response.data?.data?.admin ??
+          response.data?.data?.user ??
+          response.data?.admin ??
+          response.data?.user ??
+          null;
+
+        setUser(admin);
+      } catch (error) {
+        // No valid session or authentication failed.
+        setUser(null);
+
+        if (error.response?.status !== 401) {
+          console.error(
+            '[Auth] Session initialization failed:',
+            error.response?.data || error.message
+          );
         }
-      } catch (err) {
-        console.warn('[Auth Context]: Session verification failed:', err.message)
-        removeToken()
-        setUser(null)
-        setAuthToken(null)
       } finally {
-        setIsLoading(false)
+        setIsLoading(false);
       }
+    };
+
+    initializeAuth();
+  }, []);
+
+  // --------------------------------------------------
+  // Login
+  // --------------------------------------------------
+
+  const login = useCallback(async (email, password) => {
+    try {
+      const response = await authApi.login(email, password);
+
+      const admin =
+        response.data?.data?.admin ??
+        response.data?.data?.user ??
+        response.data?.admin ??
+        response.data?.user ??
+        null;
+
+      if (!admin) {
+        return {
+          success: false,
+          message: 'Login succeeded, but user data was not returned.',
+        };
+      }
+
+      setUser(admin);
+
+      return {
+        success: true,
+        user: admin,
+      };
+    } catch (error) {
+      const message =
+        error.response?.data?.message ||
+        error.message ||
+        'Login failed';
+
+      console.error('[Auth] Login failed:', message);
+
+      return {
+        success: false,
+        message,
+      };
+    }
+  }, []);
+
+  // --------------------------------------------------
+  // Logout
+  // --------------------------------------------------
+
+  const logout = useCallback(async () => {
+    try {
+      await authApi.logout();
+    } catch (error) {
+      console.error(
+        '[Auth] Logout request failed:',
+        error.response?.data || error.message
+      );
+    } finally {
+      setUser(null);
+
+      navigate('/login', {
+        replace: true,
+      });
+    }
+  }, [navigate]);
+
+  // --------------------------------------------------
+  // Proactively refresh access token before it expires (every 12 mins)
+  // --------------------------------------------------
+
+  useEffect(() => {
+    if (!user) {
+      return;
     }
 
-    verifySession()
+    const REFRESH_INTERVAL_MS = 12 * 60 * 1000; // 12 minutes (token expires at 15m)
 
-    // Listen for 401 unauthorized events from API client
+    const intervalId = setInterval(async () => {
+      try {
+        await authApi.refreshToken();
+      } catch (err) {
+        // If refresh fails, interceptor or unauthorized listener will handle it
+      }
+    }, REFRESH_INTERVAL_MS);
+
+    return () => clearInterval(intervalId);
+  }, [user]);
+
+  // --------------------------------------------------
+  // Handle authentication failure from Axios
+  // --------------------------------------------------
+
+  useEffect(() => {
     const handleUnauthorized = () => {
-      setUser(null)
-      setAuthToken(null)
-      removeToken()
-    }
+      setUser(null);
 
-    window.addEventListener('auth:unauthorized', handleUnauthorized)
+      navigate('/login', {
+        replace: true,
+      });
+    };
+
+    window.addEventListener(
+      'auth:unauthorized',
+      handleUnauthorized
+    );
+
     return () => {
-      window.removeEventListener('auth:unauthorized', handleUnauthorized)
-    }
-  }, [])
+      window.removeEventListener(
+        'auth:unauthorized',
+        handleUnauthorized
+      );
+    };
+  }, [navigate]);
 
-  const login = async (email, password) => {
-    const res = await authApi.login(email, password)
-    if (res.success && res.token) {
-      setToken(res.token)
-      setAuthToken(res.token)
-      setUser(res.user)
-      return res
-    }
-    throw new Error(res.message || 'Login failed')
-  }
+  // --------------------------------------------------
+  // Context value
+  // --------------------------------------------------
 
-  const logout = () => {
-    removeToken()
-    setAuthToken(null)
-    setUser(null)
-  }
+  const value = {
+    user,
+    isAuthenticated: Boolean(user),
+    isLoading,
+    login,
+    logout,
+  };
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        isAuthenticated: !!user,
-        isLoading,
-        login,
-        logout,
-      }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
-  )
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider')
-  }
-  return context
-}
+  );
+};

@@ -1,76 +1,169 @@
-import React, { useState, useEffect } from 'react'
-import { galleryApi, blogsApi, healthApi, contactApi, testimonialsApi } from '../api/apiClient.js'
-import Modal from '../components/Modal.jsx'
+import React, { useState, useCallback, useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { galleryApi, blogsApi, healthApi, contactApi, testimonialsApi } from '../api/apiClient';
+import { formatDate } from '../utils/helpers';
+import { useNavigate } from 'react-router-dom';
+import { useToast } from '../context/ToastContext';
+import { DataTable } from '../components/tables/DataTable';
+import { ModalForm, ConfirmationModal } from '../components/modals/ModalForm';
 
-export default function Dashboard({ setActiveTab, showToast }) {
-  const [stats, setStats] = useState({
-    galleryCount: 0,
-    blogsCount: 0,
-    contactCount: 0,
-    feedbackCount: 0,
-    dbStatus: 'Connecting...',
-    healthMsg: '',
-  })
-  const [recentGallery, setRecentGallery] = useState([])
-  const [recentBlogs, setRecentBlogs] = useState([])
-  const [recentContacts, setRecentContacts] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [deletingContact, setDeletingContact] = useState(null)
-  const [deletingSubmitting, setDeletingSubmitting] = useState(false)
+export default function Dashboard() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+  const [deletingContact, setDeletingContact] = useState(null);
 
-  const loadData = async () => {
-    try {
-      setLoading(true)
-      const [galRes, blogRes, healthRes, contactRes, testRes] = await Promise.all([
-        galleryApi.getAll().catch(() => ({ data: [] })),
-        blogsApi.getAll().catch(() => ({ data: [] })),
-        healthApi.check().catch(() => ({ database: 'Offline' })),
-        contactApi.getAll().catch(() => ({ data: [] })),
-        testimonialsApi.getAll().catch(() => ({ data: [] })),
-      ])
+  // Fetch all dashboard data concurrently using React Query
+  // Added staleTime: 5 minutes to prevent unnecessary refetching and avoid rate limiting
+  const { data: galleryRes, isLoading: galleryLoading } = useQuery({
+    queryKey: ['gallery', 'all'],
+    queryFn: () => galleryApi.getAll().catch(() => ({ data: [] })),
+    staleTime: 5 * 60 * 1000,
+  });
 
-      const galleryItems = galRes.data || []
-      const blogItems = blogRes.data || []
-      const contactItems = contactRes.data || []
-      const testimonialItems = testRes.data || []
+  const { data: blogRes, isLoading: blogsLoading } = useQuery({
+    queryKey: ['blogs', 'all'],
+    queryFn: () => blogsApi.getAll().catch(() => ({ data: [] })),
+    staleTime: 5 * 60 * 1000,
+  });
 
-      setStats({
-        galleryCount: galleryItems.length,
-        blogsCount: blogItems.length,
-        contactCount: contactItems.length,
-        feedbackCount: testimonialItems.length,
-        dbStatus: healthRes.database || 'Active',
-        healthMsg: healthRes.message || 'API healthy',
-      })
+  const { data: healthRes } = useQuery({
+    queryKey: ['health'],
+    queryFn: () => healthApi.check().catch(() => ({ database: 'Offline', message: 'Offline' })),
+    refetchInterval: 5 * 60 * 1000,
+    staleTime: 5 * 60 * 1000,
+  });
 
-      setRecentGallery(galleryItems.slice(0, 4))
-      setRecentBlogs(blogItems.slice(0, 3))
-      setRecentContacts(contactItems.slice(0, 5))
-    } catch (err) {
-      console.error('Error fetching dashboard stats:', err)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const { data: contactRes, isLoading: contactLoading } = useQuery({
+    queryKey: ['inquiries', 'all'],
+    queryFn: () => contactApi.getAll().catch(() => ({ data: [] })),
+    staleTime: 5 * 60 * 1000,
+  });
 
-  useEffect(() => {
-    loadData()
-  }, [])
+  const { data: testRes, isLoading: testLoading } = useQuery({
+    queryKey: ['testimonials', 'all'],
+    queryFn: () => testimonialsApi.getAll().catch(() => ({ data: [] })),
+    staleTime: 5 * 60 * 1000,
+  });
 
-  const handleConfirmDeleteContact = async () => {
-    if (!deletingContact?._id) return
-    try {
-      setDeletingSubmitting(true)
-      const res = await contactApi.delete(deletingContact._id)
-      showToast?.(res.message || 'Student inquiry removed successfully!')
-      setDeletingContact(null)
-      await loadData()
-    } catch (err) {
-      showToast?.(err.message || 'Failed to remove student inquiry', 'error')
-    } finally {
-      setDeletingSubmitting(false)
-    }
-  }
+  // Delete contact inquiry mutation
+  const deleteContactMutation = useMutation({
+    mutationFn: (id) => contactApi.delete(id),
+    onSuccess: (res) => {
+      showToast(res?.data?.message || res?.message || 'Student inquiry removed successfully!');
+      setDeletingContact(null);
+      queryClient.invalidateQueries({ queryKey: ['inquiries', 'all'] });
+    },
+    onError: (err) => {
+      showToast(err.message || 'Failed to remove student inquiry', 'error');
+    },
+  });
+
+  const galleryItems = galleryRes?.data?.data || [];
+  const blogItems = blogRes?.data?.data || [];
+  const contactItems = contactRes?.data?.data || [];
+  const testimonialItems = testRes?.data?.data || [];
+
+  const stats = useMemo(() => ({
+    galleryCount: galleryItems.length,
+    blogsCount: blogItems.length,
+    contactCount: contactItems.length,
+    feedbackCount: testimonialItems.length,
+    dbStatus: healthRes?.database || 'Active',
+    healthMsg: healthRes?.message || 'API healthy',
+  }), [galleryItems.length, blogItems.length, contactItems.length, testimonialItems.length, healthRes]);
+
+  const recentGallery = useMemo(() => galleryItems.slice(0, 4), [galleryItems]);
+  const recentBlogs = useMemo(() => blogItems.slice(0, 3), [blogItems]);
+  const recentContacts = useMemo(() => contactItems.slice(0, 5), [contactItems]);
+
+  const loading = galleryLoading || blogsLoading || contactLoading || testLoading;
+
+  const handleConfirmDeleteContact = useCallback(() => {
+    if (!deletingContact?._id) return;
+    deleteContactMutation.mutate(deletingContact._id);
+  }, [deletingContact]);
+
+  const handleNavigate = useCallback((path) => {
+    navigate(path);
+  }, [navigate]);
+
+  // Column definitions for recent contacts table
+  const RECENT_CONTACT_COLUMNS = useMemo(() => [
+    {
+      key: 'date',
+      header: 'Date',
+      width: '120px',
+      align: 'center',
+      noWrap: true,
+      render: (item) => formatDate(item.createdAt),
+    },
+    {
+      key: 'student',
+      header: 'Student',
+      minWidth: '180px',
+      render: (item) => (
+        <div>
+          <div style={{ fontWeight: '600', color: '#0f172a' }}>{item.firstName} {item.lastName}</div>
+          <div style={{ fontSize: '11px', color: '#64748b' }}>
+            <a href={`mailto:${item.email}`} style={{ color: '#2da8d2', textDecoration: 'none' }}>{item.email}</a>
+            {item.phone && ` · ${item.phone}`}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'topic',
+      header: 'Topic',
+      width: '120px',
+      align: 'center',
+      noWrap: true,
+      render: (item) => (
+        <span style={{
+          background: '#f1f5f9',
+          padding: '3px 8px',
+          borderRadius: '4px',
+          fontSize: '11px',
+          fontWeight: '600',
+          color: '#334155',
+          display: 'inline-block'
+        }}>
+          {item.topic}
+        </span>
+      ),
+    },
+    {
+      key: 'message',
+      header: 'Message',
+      minWidth: '250px',
+      render: (item) => (
+        <p style={{ margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '350px' }}>
+          {item.message}
+        </p>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Action',
+      width: '100px',
+      align: 'center',
+      render: (item) => (
+        <button
+          type="button"
+          className="btn-card-action danger"
+          style={{ display: 'inline-flex', padding: '5px 10px' }}
+          onClick={() => setDeletingContact(item)}
+          disabled={deleteContactMutation.isPending}
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+          </svg>
+          Remove
+        </button>
+      ),
+    },
+  ], []);
 
   return (
     <div>
@@ -86,7 +179,7 @@ export default function Dashboard({ setActiveTab, showToast }) {
           <button
             type="button"
             className="btn-add"
-            onClick={() => setActiveTab('gallery')}
+            onClick={() => handleNavigate('/gallery')}
           >
             Manage Gallery
           </button>
@@ -94,7 +187,7 @@ export default function Dashboard({ setActiveTab, showToast }) {
             type="button"
             className="btn-add"
             style={{ background: '#2da8d2' }}
-            onClick={() => setActiveTab('blogs')}
+            onClick={() => handleNavigate('/blogs')}
           >
             Manage Blogs
           </button>
@@ -102,7 +195,7 @@ export default function Dashboard({ setActiveTab, showToast }) {
             type="button"
             className="btn-add"
             style={{ background: '#8b5cf6' }}
-            onClick={() => setActiveTab('testimonials')}
+            onClick={() => handleNavigate('/testimonials')}
           >
             Student Feedback
           </button>
@@ -137,7 +230,7 @@ export default function Dashboard({ setActiveTab, showToast }) {
           </div>
         </div>
 
-        <div className="stat-card" style={{ cursor: 'pointer' }} onClick={() => setActiveTab('inquiries')}>
+        <div className="stat-card" style={{ cursor: 'pointer' }} onClick={() => handleNavigate('/inquiries')}>
           <div className="stat-icon" style={{ background: '#ecfdf5', color: '#059669' }}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
@@ -150,7 +243,7 @@ export default function Dashboard({ setActiveTab, showToast }) {
           </div>
         </div>
 
-        <div className="stat-card" style={{ cursor: 'pointer' }} onClick={() => setActiveTab('testimonials')}>
+        <div className="stat-card" style={{ cursor: 'pointer' }} onClick={() => handleNavigate('/testimonials')}>
           <div className="stat-icon purple">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -171,7 +264,7 @@ export default function Dashboard({ setActiveTab, showToast }) {
             <button
               type="button"
               className="filter-chip"
-              onClick={() => setActiveTab('gallery')}
+              onClick={() => handleNavigate('/gallery')}
             >
               View All &rarr;
             </button>
@@ -223,7 +316,7 @@ export default function Dashboard({ setActiveTab, showToast }) {
             <button
               type="button"
               className="filter-chip"
-              onClick={() => setActiveTab('blogs')}
+              onClick={() => handleNavigate('/blogs')}
             >
               View All &rarr;
             </button>
@@ -259,7 +352,7 @@ export default function Dashboard({ setActiveTab, showToast }) {
                   >
                     {blog.title}
                   </h4>
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>{blog.date} · Type: {blog.type}</span>
+                  <span style={{ fontSize: '11px', color: '#64748b' }}>{formatDate(blog.date)} · Type: {blog.type}</span>
                 </div>
               </div>
             ))}
@@ -267,7 +360,7 @@ export default function Dashboard({ setActiveTab, showToast }) {
         </div>
       </div>
 
-      {/* Recent Contact Inquiries */}
+      {/* Recent Contact Inquiries - using DataTable component */}
       <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '20px', marginTop: '24px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', gap: '12px', flexWrap: 'wrap' }}>
           <div>
@@ -283,105 +376,36 @@ export default function Dashboard({ setActiveTab, showToast }) {
             <button
               type="button"
               className="filter-chip"
-              onClick={() => setActiveTab('inquiries')}
+              onClick={() => handleNavigate('/inquiries')}
             >
               View All &rarr;
             </button>
           </div>
         </div>
 
-        {recentContacts.length === 0 ? (
-          <p style={{ color: '#94a3b8', fontSize: '14px', textAlign: 'center', padding: '24px 0' }}>
-            No inquiries received yet. Submit the contact form on the public site to see incoming messages here!
-          </p>
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid #e2e8f0', color: '#64748b', fontSize: '12px' }}>
-                  <th style={{ padding: '10px 12px' }}>Date</th>
-                  <th style={{ padding: '10px 12px' }}>Student</th>
-                  <th style={{ padding: '10px 12px' }}>Topic</th>
-                  <th style={{ padding: '10px 12px' }}>Message</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentContacts.map((c) => (
-                  <tr key={c._id || c.email} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={{ padding: '12px', color: '#64748b', whiteSpace: 'nowrap' }}>
-                      {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : 'Recent'}
-                    </td>
-                    <td style={{ padding: '12px' }}>
-                      <div style={{ fontWeight: '600', color: '#0f172a' }}>{c.firstName} {c.lastName}</div>
-                      <div style={{ fontSize: '11px', color: '#64748b' }}>
-                        <a href={`mailto:${c.email}`} style={{ color: '#2da8d2', textDecoration: 'none' }}>{c.email}</a>
-                        {c.phone && ` · ${c.phone}`}
-                      </div>
-                    </td>
-                    <td style={{ padding: '12px' }}>
-                      <span style={{ background: '#f1f5f9', padding: '3px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', color: '#334155' }}>
-                        {c.topic}
-                      </span>
-                    </td>
-                    <td style={{ padding: '12px', color: '#334155', maxWidth: '350px' }}>
-                      <p style={{ margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {c.message}
-                      </p>
-                    </td>
-                    <td style={{ padding: '12px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <button
-                        type="button"
-                        className="btn-card-action danger"
-                        style={{ display: 'inline-flex', padding: '5px 10px' }}
-                        onClick={() => setDeletingContact(c)}
-                      >
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <polyline points="3 6 5 6 21 6" />
-                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                        </svg>
-                        Remove
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DataTable
+          data={recentContacts}
+          columns={RECENT_CONTACT_COLUMNS}
+          rowKey={(item) => item._id}
+          isLoading={contactLoading}
+          emptyMessage="No inquiries received yet. Submit the contact form on the public site to see incoming messages here!"
+        />
       </div>
 
-      <Modal
+      {/* Delete Confirmation Modal */}
+      <ConfirmationModal
         isOpen={Boolean(deletingContact)}
-        onClose={() => !deletingSubmitting && setDeletingContact(null)}
-        title="Confirm Inquiry Removal"
-        maxWidth="440px"
-      >
-        <p style={{ color: '#475569', fontSize: '14px', marginBottom: '20px' }}>
-          Are you sure you want to remove the inquiry from{' '}
-          <strong>{deletingContact ? `${deletingContact.firstName} ${deletingContact.lastName}` : 'this student'}</strong>?
-          This action cannot be undone.
-        </p>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => setDeletingContact(null)}
-            disabled={deletingSubmitting}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn-card-action danger"
-            style={{ padding: '8px 16px', fontWeight: '700' }}
-            onClick={handleConfirmDeleteContact}
-            disabled={deletingSubmitting}
-          >
-            {deletingSubmitting ? 'Removing...' : 'Yes, Remove'}
-          </button>
-        </div>
-      </Modal>
+        onClose={() => !deleteContactMutation.isPending && setDeletingContact(null)}
+        onConfirm={handleConfirmDeleteContact}
+        title="Remove Inquiry"
+        message="Are you sure you want to remove the inquiry from"
+        itemName={deletingContact ? `${deletingContact.firstName} ${deletingContact.lastName}` : ''}
+        warning="This action cannot be undone. The inquiry will be permanently deleted."
+        confirmText="Yes, Remove"
+        cancelText="Cancel"
+        confirming={deleteContactMutation.isPending}
+        variant="danger"
+      />
     </div>
-  )
+  );
 }

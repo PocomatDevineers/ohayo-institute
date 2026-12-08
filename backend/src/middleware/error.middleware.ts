@@ -4,12 +4,16 @@ import { env } from '../config/env.js';
 export class ApiError extends Error {
   constructor(
     public statusCode: number,
-    public message: string,
+    public override message: string,
     public errors?: Record<string, string>,
     public isOperational = true
   ) {
     super(message);
     Object.setPrototypeOf(this, ApiError.prototype);
+  }
+
+  static unauthorized(message = 'Unauthorized'): ApiError {
+    return new ApiError(401, message);
   }
 
   static badRequest(message: string, errors?: Record<string, string>): ApiError {
@@ -25,22 +29,30 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Route not found handler - 404 for undefined routes
+ */
 export const notFound = (req: Request, _res: Response, next: NextFunction): void => {
   const error = new ApiError(404, `Route not found - ${req.originalUrl}`);
   next(error);
 };
 
+/**
+ * Global error handler - sends user-friendly production error messages
+ */
 export const errorHandler = (
   err: Error | ApiError,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ): void => {
   if (err instanceof ApiError) {
+    // Operational errors - send structured response
     res.status(err.statusCode).json({
       success: false,
       message: err.message,
       errors: err.errors,
+      // In production, hide stack trace; in development, include it
       stack: env.nodeEnv === 'production' ? null : err.stack,
     });
     return;
@@ -72,7 +84,7 @@ export const errorHandler = (
     return;
   }
 
-  // Unknown error
+  // Unknown/error - log and send generic message
   console.error('[Error]', err);
   res.status(500).json({
     success: false,

@@ -1,46 +1,35 @@
 import Admin from './admin.model.js';
 import { AdminDocument } from './admin.types.js';
+import { BaseRepository } from '../../shared/BaseRepository.js';
+import { FilterQuery } from 'mongoose';
 
-class AdminRepository {
-  async create(data: Partial<AdminDocument>): Promise<AdminDocument> {
-    const admin = new Admin(data);
-    return admin.save();
+class AdminRepository extends BaseRepository<AdminDocument> {
+  constructor() {
+    super(Admin);
   }
 
   async findByEmail(email: string): Promise<AdminDocument | null> {
-    return (Admin as any).findOne({ email: email.toLowerCase() }).select('+password').exec();
-  }
-
-  async findById(id: string): Promise<AdminDocument | null> {
-    return (Admin as any).findById(id).lean().exec();
+    return this.model.findOne({ email: email.toLowerCase() }).select('+password').exec();
   }
 
   async findByIdWithPassword(id: string): Promise<AdminDocument | null> {
-    return (Admin as any).findById(id).select('+password').lean().exec();
+    return this.model.findById(id).select('+password').lean().exec() as Promise<AdminDocument | null>;
   }
 
-  async findAll(): Promise<AdminDocument[]> {
-    return (Admin as any).find({ isActive: true }).sort({ createdAt: -1 }).lean().exec();
-  }
-
-  async updateById(id: string, data: Partial<AdminDocument>): Promise<AdminDocument | null> {
-    return (Admin as any).findByIdAndUpdate(id, data, { new: true, runValidators: true }).lean().exec();
+  async findAllAdmins(): Promise<AdminDocument[]> {
+    return this.findAll({ isActive: true }, { createdAt: -1 }) as Promise<AdminDocument[]>;
   }
 
   async updateLastLogin(id: string): Promise<AdminDocument | null> {
-    return (Admin as any).findByIdAndUpdate(id, { lastLogin: new Date() }, { new: true }).lean().exec();
-  }
-
-  async deleteById(id: string): Promise<AdminDocument | null> {
-    return (Admin as any).findByIdAndDelete(id).lean().exec();
+    return this.updateById(id, { lastLogin: new Date() } as any) as Promise<AdminDocument | null>;
   }
 
   async existsByEmail(email: string, excludeId?: string): Promise<boolean> {
-    const query: any = { email: email.toLowerCase() };
+    const query: FilterQuery<AdminDocument> = { email: email.toLowerCase() };
     if (excludeId) {
-      query._id = { $ne: excludeId };
+      query._id = { $ne: excludeId } as any;
     }
-    const admin = await (Admin as any).findOne(query).lean().exec();
+    const admin = await this.model.findOne(query).lean().exec();
     return !!admin;
   }
 }

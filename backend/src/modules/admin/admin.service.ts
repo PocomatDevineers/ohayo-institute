@@ -25,18 +25,26 @@ class AdminService {
 
   private getCookieOptions(maxAge: number) {
     const isProd = env.nodeEnv === 'production';
-    return {
+
+    const options: Record<string, any> = {
       httpOnly: true,
       secure: isProd,
-      sameSite: isProd ? 'none' as const : 'lax' as const,
+      sameSite: isProd ? ('none' as const) : ('lax' as const),
       maxAge,
-      domain: env.cookieDomain,
       path: '/',
     };
+
+    // Only add domain in production when explicitly configured
+    if (env.cookieDomain) {
+      options.domain = env.cookieDomain;
+    }
+
+    return options;
   }
 
   async login(input: LoginInput): Promise<LoginResponse> {
     const admin = await adminRepository.findByEmail(input.email);
+
     if (!admin) {
       throw ApiError.badRequest('Invalid credentials');
     }
@@ -77,12 +85,12 @@ class AdminService {
       const decoded = jwt.verify(refreshToken, env.jwtRefreshSecret) as TokenPayload;
 
       if (decoded.type !== 'refresh') {
-        throw ApiError.badRequest('Invalid token type');
+        throw ApiError.unauthorized('Invalid token type');
       }
 
       const admin = await adminRepository.findById(decoded.id);
       if (!admin || !admin.isActive) {
-        throw ApiError.badRequest('Admin not found or deactivated');
+        throw ApiError.unauthorized('Admin not found or deactivated');
       }
 
       const tokens = this.generateTokens({
@@ -94,10 +102,10 @@ class AdminService {
       return { accessToken: tokens.accessToken };
     } catch (error) {
       if (error instanceof jwt.TokenExpiredError) {
-        throw ApiError.badRequest('Refresh token expired');
+        throw ApiError.unauthorized('Refresh token expired');
       }
       if (error instanceof jwt.JsonWebTokenError) {
-        throw ApiError.badRequest('Invalid refresh token');
+        throw ApiError.unauthorized('Invalid refresh token');
       }
       throw error;
     }
@@ -108,28 +116,34 @@ class AdminService {
   }
 
   getAccessTokenCookieOptions() {
-    const maxAge = ms(env.jwtAccessExpiry as ms.StringValue || '15m');
+    const maxAge = ms(String(env.jwtAccessExpiry) || '15m');
     return this.getCookieOptions(maxAge);
   }
 
   getRefreshTokenCookieOptions() {
-    const maxAge = ms(env.jwtRefreshExpiry as ms.StringValue || '7d');
+    const maxAge = ms(String(env.jwtRefreshExpiry) || '7d');
     return this.getCookieOptions(maxAge);
   }
 
   getClearCookieOptions() {
     const isProd = env.nodeEnv === 'production';
-    return {
+    const options: Record<string, any> = {
       httpOnly: true,
       secure: isProd,
-      sameSite: isProd ? 'none' as const : 'lax' as const,
+      sameSite: isProd ? ('none' as const) : ('lax' as const),
       maxAge: 0,
-      domain: env.cookieDomain,
       path: '/',
     };
+
+    // Only add domain in production when explicitly configured
+    if (env.cookieDomain) {
+      options.domain = env.cookieDomain;
+    }
+
+    return options;
   }
 
-  
+
 }
 
 export const adminService = new AdminService();

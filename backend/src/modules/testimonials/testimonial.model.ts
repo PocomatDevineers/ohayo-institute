@@ -7,14 +7,22 @@ const testimonialSchema = new Schema<TestimonialDocument>(
       type: String,
       required: [true, 'Student name is required'],
       trim: true,
+      maxlength: [100, 'Name must be at most 100 characters'],
     },
     avatar: {
       type: String,
       default: '',
+      trim: true,
+    },
+    publicId: {
+      type: String,
+      trim: true,
     },
     quote: {
       type: String,
       required: [true, 'Quote text is required'],
+      trim: true,
+      maxlength: [1000, 'Quote must be at most 1000 characters'],
     },
     rating: {
       type: Number,
@@ -34,6 +42,7 @@ const testimonialSchema = new Schema<TestimonialDocument>(
 );
 
 testimonialSchema.index({ order: 1 });
+testimonialSchema.index({ createdAt: -1 });
 
 const Testimonial = mongoose.models.Testimonial || mongoose.model<TestimonialDocument>('Testimonial', testimonialSchema);
 

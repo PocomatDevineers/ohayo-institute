@@ -1,68 +1,75 @@
-import Contact, { ContactDocument } from './contact.model.js';
-import { isDbConnected } from '../../config/database.js';
+import Contact from './contact.model.js';
+import { ContactDocument, ContactQueryParams, PaginationMeta } from './contact.types.js';
+import { BaseRepository } from '../../shared/BaseRepository.js';
+import { FilterQuery, SortOrder } from 'mongoose';
 
-interface CreateContactData {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  topic: string;
-  message: string;
-  status: 'new';
-  createdAt: Date;
-}
-
-class ContactRepository {
-  async create(data: CreateContactData): Promise<ContactDocument> {
-    if (isDbConnected()) {
-      const contact = new Contact(data);
-      return contact.save();
-    }
-    throw new Error('Database not connected');
+class ContactRepository extends BaseRepository<ContactDocument> {
+  constructor() {
+    super(Contact);
   }
 
-  async findAll(): Promise<ContactDocument[]> {
-    if (isDbConnected()) {
-      const contacts = await (Contact as any).find().sort({ createdAt: -1 }).lean().exec();
-      return contacts as ContactDocument[];
-    }
-    throw new Error('Database not connected');
+  async findAllContacts(): Promise<ContactDocument[]> {
+    return this.findAll({}, { createdAt: -1 }) as Promise<ContactDocument[]>;
   }
 
-  async findById(id: string): Promise<ContactDocument | null> {
-    if (isDbConnected()) {
-      const contact = await (Contact as any).findById(id).lean().exec();
-      return contact as ContactDocument | null;
+  async findAllContactsPaginated(params: ContactQueryParams = {}): Promise<{ contacts: ContactDocument[]; pagination: PaginationMeta }> {
+    const {
+      page = 1,
+      limit = 10,
+      search,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+    } = params;
+
+    // Build filter
+    const filter: FilterQuery<any> = {};
+
+    if (search) {
+      filter.$or = [
+        { firstName: { $regex: search, $options: 'i' } },
+        { lastName: { $regex: search, $options: 'i' } },
+        { email: { $regex: search, $options: 'i' } },
+        { topic: { $regex: search, $options: 'i' } },
+        { message: { $regex: search, $options: 'i' } },
+      ];
     }
-    throw new Error('Database not connected');
+
+    // Build sort
+    const sort: Record<string, SortOrder> = { [sortBy]: sortOrder === 'asc' ? 1 : -1 };
+
+    // Calculate skip for pagination
+    const skip = (page - 1) * limit;
+
+    // Execute query with pagination
+    const [contacts, totalItems] = await Promise.all([
+      this.model.find(filter).sort(sort).skip(skip).limit(limit).lean().exec(),
+      this.model.countDocuments(filter),
+    ]);
+
+    const totalPages = Math.ceil(totalItems / limit) || 1;
+
+    const pagination: PaginationMeta = {
+      currentPage: page,
+      totalPages,
+      totalItems,
+      itemsPerPage: limit,
+      hasNextPage: page < totalPages,
+      hasPrevPage: page > 1,
+    };
+
+    return { contacts: contacts as unknown as ContactDocument[], pagination };
   }
 
   async findByEmail(email: string): Promise<ContactDocument | null> {
-    if (isDbConnected()) {
-      const contact = await (Contact as any).findOne({ email: email.toLowerCase() }).sort({ createdAt: -1 }).lean().exec();
-      return contact as ContactDocument | null;
-    }
-    return null;
+    return this.model.findOne({ email: email.toLowerCase() }).sort({ createdAt: -1 }).lean().exec() as unknown as Promise<ContactDocument | null>;
   }
 
   async findRecentByEmail(email: string, minutes: number = 5): Promise<ContactDocument | null> {
-    if (isDbConnected()) {
-      const cutoff = new Date(Date.now() - minutes * 60 * 1000);
-      const contact = await (Contact as any).findOne({
-        email: email.toLowerCase(),
-        createdAt: { $gte: cutoff },
-      }).sort({ createdAt: -1 }).lean().exec();
-      return contact as ContactDocument | null;
-    }
-    return null;
-  }
-
-  async deleteById(id: string): Promise<ContactDocument | null> {
-    if (isDbConnected()) {
-      const contact = await (Contact as any).findByIdAndDelete(id).lean().exec();
-      return contact as ContactDocument | null;
-    }
-    throw new Error('Database not connected');
+    const cutoff = new Date(Date.now() - minutes * 60 * 1000);
+    return this.model.findOne({
+      email: email.toLowerCase(),
+      createdAt: { $gte: cutoff } as any,
+    }).sort({ createdAt: -1 }).lean().exec() as unknown as Promise<ContactDocument | null>;
   }
 }
 

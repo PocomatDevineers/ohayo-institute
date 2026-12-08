@@ -1,148 +1,217 @@
-import { useState, useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
-import { heroSlides, heroPhoto } from '../assets/index.js'
-import './Hero.css'
-import Button from './UI/Button.jsx'
+
+import { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { heroSlides, heroPhoto } from '../assets/index.js';
+import { Icon } from './UI/Icon.jsx';
 
 const BASE_SLIDES =
-  heroSlides && heroSlides.length > 0
+  heroSlides?.length > 0
     ? heroSlides
-    : [{ src: heroPhoto, alt: 'Mount Fuji rising behind a Japanese city at dusk' }]
+    : [
+        {
+          src: heroPhoto,
+          alt: 'Japanese city and Mount Fuji',
+        },
+      ];
 
-// Append the first slide at the end to create a seamless infinite forward sliding loop
-const SLIDES = [...BASE_SLIDES, BASE_SLIDES[0]]
+const SLIDES = [...BASE_SLIDES, BASE_SLIDES[0]];
 
 export default function Hero() {
-  const [currentIndex, setCurrentIndex] = useState(0)
-  const [isTransitioning, setIsTransitioning] = useState(true)
-  const timerRef = useRef(null)
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [transitionEnabled, setTransitionEnabled] = useState(true);
+  const timerRef = useRef(null);
 
-  // Always auto slide automatically
   useEffect(() => {
+    const startTimer = () => {
+      clearInterval(timerRef.current);
+
+      timerRef.current = setInterval(() => {
+        setTransitionEnabled(true);
+        setCurrentIndex((index) => index + 1);
+      }, 5000);
+    };
+
+    startTimer();
+
+    return () => clearInterval(timerRef.current);
+  }, []);
+
+  const resetTimer = () => {
+    clearInterval(timerRef.current);
+
     timerRef.current = setInterval(() => {
-      setIsTransitioning(true)
-      setCurrentIndex((prev) => prev + 1)
-    }, 3000)
+      setTransitionEnabled(true);
+      setCurrentIndex((index) => index + 1);
+    }, 5000);
+  };
 
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current)
-    }
-  }, [])
+  const nextSlide = () => {
+    setTransitionEnabled(true);
+    setCurrentIndex((index) => index + 1);
+    resetTimer();
+  };
 
-  // When transition ends on the clone slide, silently snap back to index 0
+  const previousSlide = () => {
+    setTransitionEnabled(true);
+
+    setCurrentIndex((index) => {
+      if (index === 0) {
+        return BASE_SLIDES.length - 1;
+      }
+
+      return index - 1;
+    });
+
+    resetTimer();
+  };
+
+  const goToSlide = (index) => {
+    setTransitionEnabled(true);
+    setCurrentIndex(index);
+    resetTimer();
+  };
+
   const handleTransitionEnd = () => {
-    if (currentIndex >= BASE_SLIDES.length) {
-      setIsTransitioning(false)
-      setCurrentIndex(0)
+    if (currentIndex === BASE_SLIDES.length) {
+      setTransitionEnabled(false);
+      setCurrentIndex(0);
     }
-  }
+  };
 
-  const handleNext = () => {
-    setIsTransitioning(true)
-    setCurrentIndex((prev) => prev + 1)
-  }
-
-  const handlePrev = () => {
-    setIsTransitioning(true)
-    setCurrentIndex((prev) => {
-      if (prev === 0) return BASE_SLIDES.length - 1
-      return prev - 1
-    })
-  }
-
-  const handleDotClick = (idx) => {
-    setIsTransitioning(true)
-    setCurrentIndex(idx)
-  }
-
-  const activeDotIndex = currentIndex % BASE_SLIDES.length
+  const activeIndex = currentIndex % BASE_SLIDES.length;
 
   return (
-    <section className="hero" id="home">
-      <div className="hero__inner container">
-        <div className="hero__copy">
-          <h1 className="hero__title">
-            Ohayo Educational
-            <br />
-            Institute
+    <section className="relative overflow-hidden bg-ivory px-10" id="home">
+      <div className="container grid items-center gap-12 py-14 md:py-20 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:py-24">
+        {/* Hero content */}
+        <div className="relative z-10">
+          <span className="section__eyebrow">
+            <span className="h-2 w-2 rounded-full bg-red" />
+            Your Future Begins in Japan
+          </span>
+
+          <h1 className="max-w-2xl font-display text-4xl font-extrabold leading-[1.12] tracking-tight text-navy sm:text-5xl lg:text-6xl">
+            Build Your
+            <span className="block text-red"> Future in Japan</span>
+            with Ohayo
           </h1>
-          <p className="hero__lead">
-            The best Japanese institute in Pokhara. We turn your plan to study in Japan into a
-            place, with language classes that lead to a visa.
+
+          <p className="mt-6 max-w-xl text-base leading-8 text-muted sm:text-lg">
+            Learn Japanese, prepare your documents, and receive trusted
+            guidance for your study journey in Japan.
           </p>
-          <div className="hero__actions">
-            <Link className="btn btn--amber" to="/contact">
-              Book counselling
+
+          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <Link
+              to="/contact"
+              className="premium-button premium-button--primary"
+            >
+              Book Free Counselling
+              <Icon name="arrowRight" size="sm" />
             </Link>
-            <Link className="btn btn--outline" to="/contact">
-              Join classes
+
+            <Link
+              to="/services"
+              className="premium-button premium-button--secondary"
+            >
+              Explore Our Services
             </Link>
+          </div>
+
+          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-muted">
+            <span className="inline-flex items-center gap-2">
+              <Icon name="checkCircle" size="sm" className="text-red" />
+              Personal Guidance
+            </span>
+
+            <span className="inline-flex items-center gap-2">
+              <Icon name="checkCircle" size="sm" className="text-red" />
+              Japanese Language Classes
+            </span>
           </div>
         </div>
 
-        <div
-          className="hero__media"
-          role="region"
-          aria-label="Image slider of Ohayo Institute"
-        >
-          <div className="hero__slider-frame">
+        {/* Hero slider */}
+        <div className="relative">
+          <div className="absolute -right-5 -top-5 h-28 w-28 rounded-full bg-gold/20 blur-2xl" />
+
+          <div className="relative overflow-hidden rounded-2xl border border-white shadow-2xl shadow-navy/10">
             <div
-              className={`hero__slider-track ${isTransitioning ? 'hero__slider-track--animated' : ''}`}
-              style={{ transform: `translateX(-${currentIndex * 100}%)` }}
+              className={`hero-slider-track ${
+                transitionEnabled ? '' : 'no-transition'
+              }`}
+              style={{
+                transform: `translateX(-${currentIndex * 100}%)`,
+              }}
               onTransitionEnd={handleTransitionEnd}
             >
-              {SLIDES.map((slide, idx) => (
-                <div className="hero__slide" key={idx}>
+              {SLIDES.map((slide, index) => (
+                <div className="hero-slider-slide" key={index}>
                   <img
-                    className="hero__photo"
                     src={slide.src}
-                    alt={slide.alt}
-                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    alt={slide.alt || 'Ohayo Educational Institute'}
+                    className="h-[340px] w-full object-cover sm:h-[460px] lg:h-[540px]"
+                    loading={index === 0 ? 'eager' : 'lazy'}
                   />
                 </div>
               ))}
             </div>
 
-            {/* Navigation Arrows */}
+            {/* Image overlay */}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy/35 via-transparent to-transparent" />
 
-            <Button   type="button" className="hero__nav-btn hero__nav-btn--prev" onClick={handlePrev}
-              aria-label="Previous slide"
-            >
-               &#8249;
-            </Button>
-           
-             <Button type="button" className={"hero__nav-btn hero__nav-btn--next"}  onClick={handleNext}
-              aria-label="Next slide">
-                   &#8250;
-             </Button>
-
-            {/* Indicator Dots */}
-            <div className="hero__dots" role="tablist" aria-label="Slide indicators">
-              {BASE_SLIDES.map((_, idx) => (
+            {/* Slider controls */}
+            {BASE_SLIDES.length > 1 && (
+              <>
                 <button
-                  key={idx}
                   type="button"
-                  className={`hero__dot ${idx === activeDotIndex ? 'hero__dot--active' : ''}`}
-                  onClick={() => handleDotClick(idx)}
-                  aria-label={`Go to slide ${idx + 1}`}
-                  role="tab"
-                  aria-selected={idx === activeDotIndex}
-                />
-              ))}
-            </div>
+                  onClick={previousSlide}
+                  aria-label="Previous image"
+                  className="absolute left-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-navy shadow-lg transition hover:bg-white"
+                >
+                  <Icon name="chevronLeft" size="lg" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={nextSlide}
+                  aria-label="Next image"
+                  className="absolute right-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-navy shadow-lg transition hover:bg-white"
+                >
+                  <Icon name="chevronRight" size="lg" />
+                </button>
+
+                <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 gap-2">
+                  {BASE_SLIDES.map((_, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      onClick={() => goToSlide(index)}
+                      aria-label={`Show image ${index + 1}`}
+                      aria-current={index === activeIndex}
+                      className={`h-2 rounded-full transition-all ${
+                        index === activeIndex
+                          ? 'w-7 bg-white'
+                          : 'w-2 bg-white/60 hover:bg-white'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
           </div>
 
-          {/* Badges positioned on outer corners matching user mockup */}
-          <div className="hero__badge hero__badge--visa">
-            <strong>98%</strong>
-            <span>Visa Success Rate</span>
-          </div>
-          <div className="hero__badge hero__badge--students">
-            <strong>500+</strong>
-            <span>Students Sent to Japan</span>
+          {/* Small trust label */}
+          <div className="absolute -bottom-5 left-5 rounded-xl border border-border bg-white px-5 py-3 shadow-lg sm:left-8">
+            <p className="text-xs font-medium uppercase tracking-wider text-muted">
+              Established
+            </p>
+            <p className="mt-1 font-display text-xl font-bold text-navy">
+              Since 2015
+            </p>
           </div>
         </div>
       </div>
     </section>
-  )
+  );
 }
