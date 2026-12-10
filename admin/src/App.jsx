@@ -13,6 +13,7 @@ import BlogManager from './pages/BlogManager.jsx'
 import TestimonialManager from './pages/TestimonialManager.jsx'
 import InquiryManager from './pages/InquiryManager.jsx'
 import './styles/admin.css'
+import Setting from './pages/Settings.jsx'
 
 // Create a single QueryClient instance
 const queryClient = new QueryClient({
@@ -55,6 +56,7 @@ export default function App() {
                 <Route path="/blogs" element={<BlogManager />} />
                 <Route path="/testimonials" element={<TestimonialManager />} />
                 <Route path="/inquiries" element={<InquiryManager />} />
+                <Route path="/Setting" element={<Setting/>} />
               </Route>
 
               {/* Redirect root to dashboard (if authenticated) or login (if not) */}

@@ -142,6 +142,9 @@ export const authApi = {
   getMe: () =>
     apiClient.get('/admin/me'),
 
+  updateProfile:(id,email)=>
+    apiClient.patch('/admin/profile-update',{id:id,email:email}),
+
   logout: () =>
     apiClient.post('/admin/logout'),
 

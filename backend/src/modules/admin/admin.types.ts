@@ -49,3 +49,22 @@ export interface JwtTokens {
   accessToken: string;
   refreshToken: string;
 }
+
+
+export interface UpdateInput{
+  id:string,
+  email:string,
+}
+
+export interface UpdateProfileResponse{
+  success:boolean,
+  message:string,
+  data?: {
+    admin: {
+      id: string;
+      email: string;
+      name: string;
+      role: string;
+    };
+  };
+}

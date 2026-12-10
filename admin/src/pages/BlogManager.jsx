@@ -1,5 +1,5 @@
 
-import React, { useMemo, useCallback, useState } from 'react';
+import  { useMemo, useCallback, useState } from 'react';
 
 import { blogsApi } from '../api/apiClient';
 import { useToast } from '../context/ToastContext';
@@ -90,7 +90,6 @@ export default function BlogManager() {
     isLoading,
     searchQuery,
     activeFilter,
-    currentPage,
     pageSize,
     isModalOpen,
     editingItem,
@@ -351,17 +350,7 @@ export default function BlogManager() {
     [handleInputChange]
   );
 
-  // Handle clear image
-  const handleClearImage = useCallback(() => {
-    clearImageUpload();
 
-    setFormData((prev) => ({
-      ...prev,
-      imageUrl: '',
-      image: '',
-      publicId: '',
-    }));
-  }, [clearImageUpload, setFormData]);
 
   // Handle delete confirmation
   const handleConfirmDelete = useCallback(() => {

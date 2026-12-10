@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { login, refresh, logout, getMe } from './admin.controller.js';
+import { login, refresh, logout, getMe, updateProfile } from './admin.controller.js';
 import { requireAuth, requireRole } from '../../middleware/auth.middleware.js';
 
 /**
@@ -72,7 +72,8 @@ router.post('/login', login);
 router.post('/refresh', refresh);
 
 // Protected routes
-router.post('/logout', requireAuth, logout);
+router.patch('/profile-update',requireAuth,updateProfile);
 router.get('/me', requireAuth, getMe);
+router.post('/logout', requireAuth, logout);
 
 export default router;

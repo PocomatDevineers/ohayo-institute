@@ -1,5 +1,5 @@
 import { adminRepository } from './admin.repository.js';
-import { AdminDocument, LoginInput, LoginResponse, JwtTokens, TokenPayload } from './admin.types.js';
+import { AdminDocument, LoginInput, LoginResponse, JwtTokens, TokenPayload, UpdateInput, UpdateProfileResponse } from './admin.types.js';
 import { env } from '../../config/env.js';
 import { ApiError } from '../../middleware/error.middleware.js';
 import jwt from 'jsonwebtoken';
@@ -23,6 +23,9 @@ class AdminService {
     return { accessToken, refreshToken };
   }
 
+
+
+
   private getCookieOptions(maxAge: number) {
     const isProd = env.nodeEnv === 'production';
 
@@ -41,6 +44,9 @@ class AdminService {
 
     return options;
   }
+
+
+
 
   async login(input: LoginInput): Promise<LoginResponse> {
     const admin = await adminRepository.findByEmail(input.email);
@@ -80,6 +86,9 @@ class AdminService {
     };
   }
 
+
+
+
   async refreshAccessToken(refreshToken: string): Promise<{ accessToken: string }> {
     try {
       const decoded = jwt.verify(refreshToken, env.jwtRefreshSecret) as TokenPayload;
@@ -111,9 +120,62 @@ class AdminService {
     }
   }
 
-  async logout(): Promise<void> {
-    // Client-side cookie clearing handled by controller
+
+
+
+
+async UpdateProfile(
+  input: UpdateInput
+): Promise<UpdateProfileResponse> {
+  const normalizedEmail = input.email.trim().toLowerCase();
+
+  const admin = await adminRepository.findById(input.id);
+
+  if (!admin) {
+    throw ApiError.badRequest("Admin account not found");
   }
+
+  // Check whether another admin already uses this email
+  const existingAdmin = await adminRepository.findByEmail(
+    normalizedEmail
+  );
+
+  if (
+    existingAdmin &&
+    existingAdmin._id.toString() !== input.id
+  ) {
+    throw ApiError.badRequest(
+      "This email address is already in use"
+    );
+  }
+
+  // Correctly update the email field in MongoDB
+  const updatedAdmin = await adminRepository.updateById(
+    input.id,
+    {
+      email: normalizedEmail,
+    }
+  );
+
+  if (!updatedAdmin) {
+    throw ApiError.badRequest("Failed to update email");
+  }
+
+  return {
+    success: true,
+    message: "Your email address has been updated successfully",
+    data: {
+      admin: {
+        id: updatedAdmin._id.toString(),
+        email: updatedAdmin.email,
+        name: updatedAdmin.name,
+        role: updatedAdmin.role,
+      },
+    },
+  };
+}
+
+
 
   getAccessTokenCookieOptions() {
     const maxAge = ms(String(env.jwtAccessExpiry) || '15m');

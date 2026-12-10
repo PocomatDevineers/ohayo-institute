@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { adminService } from './admin.service.js';
 import { ApiError } from '../../middleware/error.middleware.js';
-import { LoginInput } from './admin.types.js';
+import { LoginInput, UpdateInput } from './admin.types.js';
 import { asyncHandler } from '../../shared/BaseController.js';
 
 
@@ -70,3 +70,24 @@ export const getMe = asyncHandler(async (req: Request, res: Response) => {
     },
   });
 });
+
+
+export const updateProfile = asyncHandler(async (req: Request, res: Response) => {
+  const admin = (req as any).admin;
+
+  if (!admin) {
+    throw ApiError.badRequest('You are unable to update email');
+  }
+
+  const { id, email } = req.body as UpdateInput;
+
+  if (!email) {
+    throw ApiError.badRequest('Email is required');
+  }
+
+  const result = await adminService.UpdateProfile({ id, email });
+
+  res.json(result);
+
+
+})
