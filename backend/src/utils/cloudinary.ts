@@ -1,5 +1,5 @@
 import { v2 as cloudinary } from 'cloudinary';
-
+import { Writable } from 'node:stream';
 // Configure Cloudinary
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -75,7 +75,7 @@ export async function uploadToCloudinary(
       }
     );
 
-    uploadStream.end(fileBuffer);
+    (uploadStream as unknown as Writable).end(fileBuffer);
   });
 }
 
