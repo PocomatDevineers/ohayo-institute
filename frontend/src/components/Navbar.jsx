@@ -24,50 +24,60 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [servicesOpen, setServicesOpen] = useState(false)
 
-  const dropdownRef = useRef(null)
   const location = useLocation()
+
+  const dropdownRef = useRef(null)
+  const mobileNavRef = useRef(null)
+  const menuButtonRef = useRef(null)
 
   const { data: servicesData } = useServices()
   const servicesList = normalizeServices(servicesData)
 
   const isServicesPage = location.pathname.startsWith('/services')
 
-  useEffect(() => {
-    setMenuOpen(false)
-    setServicesOpen(false)
-  }, [location.pathname])
-
-  useEffect(() => {
-    if (!servicesOpen) return
-
-    const handleOutsideClick = (event) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target)
-      ) {
-        setServicesOpen(false)
-      }
-    }
-
-    const handleEscape = (event) => {
-      if (event.key === 'Escape') {
-        setServicesOpen(false)
-      }
-    }
-
-    document.addEventListener('mousedown', handleOutsideClick)
-    document.addEventListener('keydown', handleEscape)
-
-    return () => {
-      document.removeEventListener('mousedown', handleOutsideClick)
-      document.removeEventListener('keydown', handleEscape)
-    }
-  }, [servicesOpen])
-
   const closeNavigation = () => {
     setMenuOpen(false)
     setServicesOpen(false)
   }
+
+  // Close navigation when route changes.
+  useEffect(() => {
+    closeNavigation()
+  }, [location.pathname])
+
+  // Handle outside clicks and Escape key.
+  useEffect(() => {
+    if (!menuOpen && !servicesOpen) return
+
+    const handleOutsideClick = (event) => {
+      const target = event.target
+
+      if (
+        dropdownRef.current?.contains(target) ||
+        mobileNavRef.current?.contains(target) ||
+        menuButtonRef.current?.contains(target)
+      ) {
+        return
+      }
+
+      setServicesOpen(false)
+      setMenuOpen(false)
+    }
+
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        closeNavigation()
+      }
+    }
+
+    document.addEventListener('pointerdown', handleOutsideClick)
+    document.addEventListener('keydown', handleEscape)
+
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsideClick)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [menuOpen, servicesOpen])
 
   const navLinkClass = ({ isActive }) =>
     `relative inline-flex items-center py-2 text-[13px] font-semibold tracking-wide transition-colors duration-200 ${
@@ -76,41 +86,52 @@ export default function Navbar() {
         : 'text-[#425B69] hover:text-[#A17B39]'
     }`
 
+  const mobileLinkClass = ({ isActive }) =>
+    `flex items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
+      isActive
+        ? 'bg-[#F8F7F3] text-[#A17B39]'
+        : 'text-[#425B69] hover:bg-[#F8F7F3]'
+    }`
+
   return (
     <>
       <TopBar />
 
-      <header className="sticky top-0 z-50 border-b border-[#EAE5DB] bg-white/95 backdrop-blur-xl">
-        <div className="mx-auto flex h-[78px] max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+      <header className="sticky top-0 z-50 w-full border-b border-[#EAE5DB] bg-white/95 backdrop-blur-xl">
+
+        {/* Main navbar */}
+        <div className="mx-auto flex h-[70px] w-full max-w-7xl items-center justify-between gap-3 px-4 sm:h-[76px] sm:px-6 lg:px-8 xl:px-10">
+
           {/* Brand */}
           <Link
             to="/"
             onClick={closeNavigation}
-            className="group flex min-w-0 items-center gap-3"
+            className="group flex min-w-0 shrink items-center gap-2 sm:gap-3"
           >
             <img
               src={logo}
               alt="Ohayo Educational Institute"
-              className="h-12 w-12 shrink-0 object-contain transition-transform duration-300 group-hover:scale-105 sm:h-14 sm:w-14"
+              className="h-10 w-10 shrink-0 object-contain transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12"
             />
 
             <div className="min-w-0">
-              <span className="block whitespace-nowrap font-display text-[17px] font-bold leading-tight tracking-tight text-[#193746] sm:text-xl">
+              <span className="block whitespace-nowrap font-display text-base font-bold leading-tight tracking-tight text-[#193746] sm:text-lg lg:text-xl">
                 Ohayo
               </span>
 
-              <span className="mt-1 block whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.18em] text-[#A17B39] sm:text-[10px]">
+              <span className="mt-1 block whitespace-nowrap text-[8px] font-semibold uppercase tracking-[0.12em] text-[#A17B39] sm:text-[9px] sm:tracking-[0.16em]">
                 Educational Institute
               </span>
             </div>
           </Link>
 
-          {/* Desktop navigation */}
+          {/* Desktop navigation - XL screens and above */}
           <nav
             aria-label="Main navigation"
-            className="hidden lg:block"
+            className="hidden xl:block"
           >
-            <ul className="flex items-center gap-7 xl:gap-9">
+            <ul className="flex items-center gap-5 2xl:gap-7">
+
               {LINKS.map((link) => (
                 <li key={link.to}>
                   <NavLink
@@ -123,7 +144,7 @@ export default function Navbar() {
                         {link.label}
 
                         {isActive && (
-                          <span className="absolute -bottom-[26px] left-0 right-0 h-[2px] rounded-full bg-[#C9A45C]" />
+                          <span className="absolute -bottom-[25px] left-0 right-0 h-[2px] rounded-full bg-[#C9A45C]" />
                         )}
                       </>
                     )}
@@ -138,7 +159,7 @@ export default function Navbar() {
                   aria-expanded={servicesOpen}
                   aria-haspopup="true"
                   onClick={() => setServicesOpen((value) => !value)}
-                  className={`relative inline-flex items-center gap-1.5 py-2 text-[13px] font-semibold tracking-wide transition-colors duration-200 ${
+                  className={`relative inline-flex items-center gap-1.5 py-2 text-[13px] font-semibold tracking-wide transition-colors ${
                     isServicesPage || servicesOpen
                       ? 'text-[#A17B39]'
                       : 'text-[#425B69] hover:text-[#A17B39]'
@@ -155,12 +176,13 @@ export default function Navbar() {
                   />
 
                   {(isServicesPage || servicesOpen) && (
-                    <span className="absolute -bottom-[26px] left-0 right-0 h-[2px] rounded-full bg-[#C9A45C]" />
+                    <span className="absolute -bottom-[25px] left-0 right-0 h-[2px] rounded-full bg-[#C9A45C]" />
                   )}
                 </button>
 
                 {servicesOpen && (
-                  <div className="absolute left-1/2 top-full mt-6 w-[310px] -translate-x-1/2 overflow-hidden rounded-2xl border border-[#EAE5DB] bg-white p-3 shadow-[0_20px_60px_-20px_rgba(25,55,70,0.22)]">
+                  <div className="absolute left-1/2 top-full mt-4 w-[min(310px,90vw)] -translate-x-1/2 overflow-hidden rounded-2xl border border-[#EAE5DB] bg-white p-3 shadow-[0_20px_60px_-20px_rgba(25,55,70,0.22)]">
+
                     <div className="rounded-xl bg-[#F8F7F3] px-4 py-4">
                       <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A17B39]">
                         What We Offer
@@ -175,28 +197,28 @@ export default function Navbar() {
                       </p>
                     </div>
 
-                    <ul className="mt-2 space-y-1">
+                    <ul className="mt-2 max-h-[50vh] space-y-1 overflow-y-auto">
                       {servicesList.map((service) => (
                         <li key={service.slug}>
                           <NavLink
                             to={`/services/${service.slug}`}
                             onClick={closeNavigation}
                             className={({ isActive }) =>
-                              `group flex items-center justify-between rounded-xl px-4 py-3 text-sm transition-colors ${
+                              `group flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm transition-colors ${
                                 isActive
                                   ? 'bg-[#F8F7F3] font-semibold text-[#A17B39]'
                                   : 'text-[#425B69] hover:bg-[#F8F7F3] hover:text-[#193746]'
                               }`
                             }
                           >
-                            <span>
+                            <span className="min-w-0">
                               {service.title || service.name}
                             </span>
 
                             <Icon
                               name="arrowRight"
                               size="xs"
-                              className="text-[#C9A45C] opacity-0 transition-all group-hover:translate-x-1 group-hover:opacity-100"
+                              className="shrink-0 text-[#C9A45C] opacity-0 transition-all group-hover:translate-x-1 group-hover:opacity-100"
                             />
                           </NavLink>
                         </li>
@@ -207,7 +229,7 @@ export default function Navbar() {
                           <Link
                             to="/services/counseling"
                             onClick={closeNavigation}
-                            className="block rounded-xl px-4 py-3 text-sm text-[#425B69] transition-colors hover:bg-[#F8F7F3]"
+                            className="block rounded-xl px-4 py-3 text-sm text-[#425B69] hover:bg-[#F8F7F3]"
                           >
                             Explore Our Services
                           </Link>
@@ -240,63 +262,71 @@ export default function Navbar() {
             </ul>
           </nav>
 
-          {/* Desktop CTA */}
+          {/* Desktop CTA - large desktop screens */}
           <Link
             to="/contact"
-            className="hidden premium-button premium-button--primary xl:inline-flex"
+            onClick={closeNavigation}
+            className="premium-button premium-button--primary hidden 2xl:inline-flex"
           >
             Book Counselling
-
-            <Icon name="arrowRight" size="sm" className="text-[#D9B76E]" />
+            <Icon
+              name="arrowRight"
+              size="sm"
+              className="text-[#D9B76E]"
+            />
           </Link>
 
-          {/* Mobile menu button */}
+          {/* Mobile / Tablet menu button */}
           <button
+            ref={menuButtonRef}
             type="button"
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
-            onClick={() => setMenuOpen((value) => !value)}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#EAE5DB] bg-[#F8F7F3] text-[#193746] transition-colors hover:border-[#C9A45C] lg:hidden"
+            onClick={() => {
+              setMenuOpen((value) => !value)
+              setServicesOpen(false)
+            }}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#EAE5DB] bg-[#F8F7F3] text-[#193746] transition-colors hover:border-[#C9A45C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A45C] xl:hidden sm:h-11 sm:w-11"
           >
-            <Icon name={menuOpen ? 'close' : 'menu'} size="lg" />
+            <Icon
+              name={menuOpen ? 'close' : 'menu'}
+              size="lg"
+            />
           </button>
         </div>
 
-        {/* Mobile navigation */}
+        {/* Mobile / Tablet navigation */}
         {menuOpen && (
           <div
             id="mobile-navigation"
-            className="border-t border-[#EAE5DB] bg-white px-5 pb-6 pt-4 shadow-lg lg:hidden sm:px-8"
+            ref={mobileNavRef}
+            className="max-h-[calc(100dvh-70px)] overflow-y-auto overscroll-contain border-t border-[#EAE5DB] bg-white px-4 pb-6 pt-4 shadow-lg sm:px-6 xl:hidden"
           >
             <nav aria-label="Mobile navigation">
-              <ul className="space-y-1">
+              <ul className="mx-auto max-w-2xl space-y-1">
+
                 {LINKS.map((link) => (
                   <li key={link.to}>
                     <NavLink
                       to={link.to}
                       end={link.to === '/'}
                       onClick={closeNavigation}
-                      className={({ isActive }) =>
-                        `flex items-center justify-between rounded-xl px-4 py-3.5 text-sm font-semibold transition-colors ${
-                          isActive
-                            ? 'bg-[#F8F7F3] text-[#A17B39]'
-                            : 'text-[#425B69] hover:bg-[#F8F7F3]'
-                        }`
-                      }
+                      className={mobileLinkClass}
                     >
                       {link.label}
                     </NavLink>
                   </li>
                 ))}
 
+                {/* Mobile services */}
                 <li>
                   <button
                     type="button"
                     aria-expanded={servicesOpen}
                     onClick={() => setServicesOpen((value) => !value)}
-                    className={`flex w-full items-center justify-between rounded-xl px-4 py-3.5 text-sm font-semibold transition-colors ${
-                      isServicesPage
+                    className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
+                      isServicesPage || servicesOpen
                         ? 'bg-[#F8F7F3] text-[#A17B39]'
                         : 'text-[#425B69] hover:bg-[#F8F7F3]'
                     }`}
@@ -306,7 +336,7 @@ export default function Navbar() {
                     <Icon
                       name="chevronDown"
                       size="xs"
-                      className={`transition-transform ${
+                      className={`transition-transform duration-200 ${
                         servicesOpen ? 'rotate-180' : ''
                       }`}
                     />
@@ -314,6 +344,7 @@ export default function Navbar() {
 
                   {servicesOpen && (
                     <ul className="ml-4 mt-1 space-y-1 border-l-2 border-[#E8D9B5] pl-3">
+
                       {servicesList.map((service) => (
                         <li key={service.slug}>
                           <NavLink
@@ -322,7 +353,7 @@ export default function Navbar() {
                             className={({ isActive }) =>
                               `block rounded-lg px-3 py-3 text-sm transition-colors ${
                                 isActive
-                                  ? 'font-semibold text-[#A17B39]'
+                                  ? 'bg-[#F8F7F3] font-semibold text-[#A17B39]'
                                   : 'text-[#71818B] hover:bg-[#F8F7F3] hover:text-[#193746]'
                               }`
                             }
@@ -343,6 +374,16 @@ export default function Navbar() {
                           </Link>
                         </li>
                       )}
+
+                      <li>
+                        <Link
+                          to="/services/counseling"
+                          onClick={closeNavigation}
+                          className="block rounded-lg px-3 py-3 text-sm font-semibold text-[#A17B39] hover:bg-[#F8F7F3]"
+                        >
+                          View all services
+                        </Link>
+                      </li>
                     </ul>
                   )}
                 </li>
@@ -351,31 +392,33 @@ export default function Navbar() {
                   <NavLink
                     to="/contact"
                     onClick={closeNavigation}
-                    className={({ isActive }) =>
-                      `flex items-center justify-between rounded-xl px-4 py-3.5 text-sm font-semibold transition-colors ${
-                        isActive
-                          ? 'bg-[#F8F7F3] text-[#A17B39]'
-                          : 'text-[#425B69] hover:bg-[#F8F7F3]'
-                      }`
-                    }
+                    className={mobileLinkClass}
                   >
                     Contact
                   </NavLink>
                 </li>
               </ul>
 
-              <Link
-                to="/contact"
-                onClick={closeNavigation}
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#193746] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#244B5E]"
-              >
-                Book Counselling
-                <Icon name="arrowRight" size="sm" className="text-[#D9B76E]" />
-              </Link>
+              {/* Mobile CTA */}
+              <div className="mx-auto mt-5 max-w-2xl">
+                <Link
+                  to="/contact"
+                  onClick={closeNavigation}
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#193746] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#244B5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A45C] focus-visible:ring-offset-2"
+                >
+                  Book Counselling
 
-              <p className="mt-4 text-center text-[10px] font-medium uppercase tracking-[0.16em] text-[#A0ADB4]">
-                Your future in Japan starts here
-              </p>
+                  <Icon
+                    name="arrowRight"
+                    size="sm"
+                    className="text-[#D9B76E]"
+                  />
+                </Link>
+
+                <p className="mt-4 text-center text-[10px] font-medium uppercase tracking-[0.16em] text-[#A0ADB4]">
+                  Your future in Japan starts here
+                </p>
+              </div>
             </nav>
           </div>
         )}
