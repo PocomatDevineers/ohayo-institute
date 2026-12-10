@@ -39,42 +39,55 @@ const SOCIALS = [
 
 export default function TopBar() {
   return (
-    <div className=" border-[#EAE5DB] bg-[#F8F7F3]">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-2.5 sm:px-8 lg:px-10">
+    <div className="relative z-[51] w-full border-b border-[#EAE5DB] bg-[#F8F7F3]">
+      <div className="mx-auto flex min-h-9 w-full max-w-7xl items-center justify-between gap-2 px-3 py-1 sm:px-6 lg:px-8 xl:px-10">
+
         {/* Contact information */}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div className="flex min-w-0 flex-1 items-center gap-x-3 sm:gap-x-5 lg:gap-x-6">
+
           {CONTACTS.map((contact) => (
             <a
               key={contact.href}
               href={contact.href}
-              className="group inline-flex items-center gap-2 text-[11px] font-medium tracking-wide text-[#657783] transition-colors hover:text-[#A17B39] sm:text-xs"
+              className={`group inline-flex min-w-0 shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] font-medium tracking-wide text-[#657783] transition-colors hover:text-[#A17B39] sm:text-xs ${
+                contact.icon === 'mail' ? 'hidden sm:inline-flex' : ''
+              }`}
             >
               <Icon
                 name={contact.icon}
                 size="xs"
-                className="text-[#B18A45] transition-colors group-hover:text-[#193746]"
+                className="shrink-0 text-[#B18A45] transition-colors group-hover:text-[#193746]"
               />
 
               <span>{contact.label}</span>
             </a>
           ))}
+
         </div>
 
         {/* Location and social links */}
-        <div className="flex items-center gap-4">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+
+          {/* Location */}
           <a
             href="https://maps.google.com/?q=Ohayo+Educational+Institute+Newroad+Pokhara"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden items-center gap-1.5 text-xs font-medium text-[#657783] transition-colors hover:text-[#A17B39] md:inline-flex"
+            className="hidden items-center gap-1.5 whitespace-nowrap text-xs font-medium text-[#657783] transition-colors hover:text-[#A17B39] lg:inline-flex"
           >
-            <Icon name="mapPin" size="xs" className="text-[#B18A45]" />
+            <Icon
+              name="mapPin"
+              size="xs"
+              className="text-[#B18A45]"
+            />
+
             Pokhara, Nepal
           </a>
 
-          <span className="hidden h-4 w-px bg-[#DED8CC] sm:block" />
+          <span className="hidden h-4 w-px bg-[#DED8CC] lg:block" />
 
-          <div className="flex items-center gap-1">
+          {/* Social links */}
+          <div className="flex items-center gap-0.5 sm:gap-1">
             {SOCIALS.map((social) => (
               <a
                 key={social.label}
@@ -82,12 +95,16 @@ export default function TopBar() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={social.label}
-                className="flex h-7 w-7 items-center justify-center rounded-full text-[#71818B] transition-all duration-200 hover:bg-[#193746] hover:text-white"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#71818B] transition-colors duration-200 hover:bg-[#193746] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A45C]"
               >
-                <Icon name={social.icon} size="xs" />
+                <Icon
+                  name={social.icon}
+                  size="xs"
+                />
               </a>
             ))}
           </div>
+
         </div>
       </div>
     </div>
