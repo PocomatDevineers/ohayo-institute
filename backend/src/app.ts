@@ -56,6 +56,12 @@ if (!env.nodeEnv || env.nodeEnv !== 'test') {
 // Health check (no rate limit)
 app.use('/api', healthRoutes);
 
+app.use('/api/admin', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+});
 // Admin routes with strict rate limiting
 app.use('/api/admin', adminRoutes);
 
