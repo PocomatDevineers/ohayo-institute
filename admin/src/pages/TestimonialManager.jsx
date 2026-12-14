@@ -106,27 +106,70 @@ export default function TestimonialManager() {
     [handleFileUpload, setFormData, setUploading, showToast]
   );
 
-  const handleFormSubmit = useCallback(
-    (e) => {
-      e.preventDefault();
 
-      const submitData = { ...formData };
 
-      if (!submitData.publicId) {
-        delete submitData.publicId;
-      }
 
-      if (editingItem) {
-        updateMutation.mutate({
+
+
+ const handleFormSubmit = useCallback(
+  (e) => {
+    e.preventDefault();
+
+    const submitData = { ...formData };
+
+    if (!submitData.publicId) {
+      delete submitData.publicId;
+    }
+
+    const handleSuccess = () => {
+      closeModal();
+      showToast(
+        editingItem
+          ? 'Student feedback updated successfully!'
+          : 'Student feedback added successfully!'
+      );
+    };
+
+    const handleError = (err) => {
+      showToast(
+        err.message || 'Failed to save student feedback',
+        'error'
+      );
+    };
+
+    if (editingItem) {
+      updateMutation.mutate(
+        {
           id: editingItem._id,
           itemData: submitData,
-        });
-      } else {
-        createMutation.mutate(submitData);
-      }
-    },
-    [formData, editingItem, updateMutation, createMutation]
-  );
+        },
+        {
+          onSuccess: handleSuccess,
+          onError: handleError,
+        }
+      );
+    } else {
+      createMutation.mutate(submitData, {
+        onSuccess: handleSuccess,
+        onError: handleError,
+      });
+    }
+  },
+  [
+    formData,
+    editingItem,
+    updateMutation,
+    createMutation,
+    closeModal,
+    showToast,
+  ]
+);
+
+
+
+
+
+
 
   const handleClearAvatar = useCallback(() => {
     clearImageUpload();

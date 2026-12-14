@@ -39,8 +39,13 @@ app.use(helmet({
 app.use(cors(corsOptions));
 
 // Body parsing
-app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+app.use(express.json({ limit: '10mb' }));
+
+app.use(express.urlencoded({
+  extended: true,
+  limit: '10mb',
+  parameterLimit: 10000,
+}));
 
 // Cookie parsing
 app.use(cookieParser());

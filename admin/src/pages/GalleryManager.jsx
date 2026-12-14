@@ -222,28 +222,66 @@ export default function GalleryManager() {
     [handleFileUpload, setFormData, setUploading, showToast]
   );
 
-  // Form submit
-  const handleFormSubmit = useCallback(
-    (e) => {
-      e.preventDefault();
+ 
 
-      const submitData = { ...formData };
+const handleFormSubmit = useCallback(
+  (e) => {
+    e.preventDefault();
 
-      if (!submitData.publicId) {
-        delete submitData.publicId;
-      }
+    const submitData = { ...formData };
 
-      if (editingItem) {
-        updateMutation.mutate({
+    if (!submitData.publicId) {
+      delete submitData.publicId;
+    }
+
+    const handleSuccess = () => {
+      closeModal();
+      showToast(
+        editingItem
+          ? 'Gallery photo updated successfully!'
+          : 'Gallery photo added successfully!'
+      );
+    };
+
+    const handleError = (err) => {
+      showToast(
+        err.message || 'Failed to save gallery photo',
+        'error'
+      );
+    };
+
+    if (editingItem) {
+      updateMutation.mutate(
+        {
           id: editingItem._id,
           itemData: submitData,
-        });
-      } else {
-        createMutation.mutate(submitData);
-      }
-    },
-    [formData, editingItem, updateMutation, createMutation]
-  );
+        },
+        {
+          onSuccess: handleSuccess,
+          onError: handleError,
+        }
+      );
+    } else {
+      createMutation.mutate(submitData, {
+        onSuccess: handleSuccess,
+        onError: handleError,
+      });
+    }
+  },
+  [
+    formData,
+    editingItem,
+    updateMutation,
+    createMutation,
+    closeModal,
+    showToast,
+  ]
+);
+
+
+
+
+
 
   // Clear image
   const handleClearImage = useCallback(() => {

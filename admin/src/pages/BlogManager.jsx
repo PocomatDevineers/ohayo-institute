@@ -290,33 +290,70 @@ export default function BlogManager() {
     [handleFileUpload, setFormData, setUploading, showToast]
   );
 
-  // Handle form submit with image handling
-  const handleFormSubmit = useCallback(
-    (e) => {
-      e.preventDefault();
 
-      const submitData = {
-        ...formData,
-        image: formData.imageUrl || formData.image || '',
-        imageUrl: formData.imageUrl || formData.image || '',
-        date: formatDateForInput(formData.date),
-      };
 
-      if (!submitData.publicId) {
-        delete submitData.publicId;
-      }
+const handleFormSubmit = useCallback(
+  (e) => {
+    e.preventDefault();
 
-      if (editingItem) {
-        updateMutation.mutate({
+    const submitData = {
+      ...formData,
+      image: formData.imageUrl || formData.image || '',
+      imageUrl: formData.imageUrl || formData.image || '',
+      date: formatDateForInput(formData.date),
+    };
+
+    if (!submitData.publicId) {
+      delete submitData.publicId;
+    }
+
+    const handleSuccess = () => {
+      closeModal();
+      showToast(
+        editingItem
+          ? 'Blog article updated successfully!'
+          : 'Blog article created successfully!'
+      );
+    };
+
+    const handleError = (err) => {
+      showToast(
+        err.message || 'Failed to save blog article',
+        'error'
+      );
+    };
+
+    if (editingItem) {
+      updateMutation.mutate(
+        {
           id: editingItem._id,
           itemData: submitData,
-        });
-      } else {
-        createMutation.mutate(submitData);
-      }
-    },
-    [formData, editingItem, createMutation, updateMutation]
-  );
+        },
+        {
+          onSuccess: handleSuccess,
+          onError: handleError,
+        }
+      );
+    } else {
+      createMutation.mutate(submitData, {
+        onSuccess: handleSuccess,
+        onError: handleError,
+      });
+    }
+  },
+  [
+    formData,
+    editingItem,
+    createMutation,
+    updateMutation,
+    closeModal,
+    showToast,
+  ]
+);
+
+
+
+
 
   // Handle date change
   const handleDateChange = useCallback(

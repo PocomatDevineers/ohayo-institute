@@ -85,7 +85,7 @@ export const createBlog = asyncHandler(
       publicId,
       order: Number(order) || 0,
     });
-
+   console.log('Blog created successfully:', blog._id);
     res.status(201).json({
       success: true,
       data: blog,
