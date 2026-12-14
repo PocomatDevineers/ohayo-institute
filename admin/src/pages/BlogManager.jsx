@@ -516,16 +516,7 @@ export default function BlogManager() {
             circular={false}
           />
 
-          {/* Description */}
-          <FormField
-            as="textarea"
-            label="Short Description"
-            name="description"
-            value={formData.description ?? ''}
-            onChange={handleDescriptionChange}
-            placeholder="Brief summary for card previews..."
-            helperText="This appears in blog cards and previews"
-          />
+         
 
           {/* Content */}
           <FormField
