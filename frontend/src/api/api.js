@@ -166,13 +166,7 @@ export const authApi = {
 // Services API
 // --------------------------------------------------
 
-export const servicesApi = {
-  getAll: (params = {}) =>
-    apiClient.get(`/services${buildQuery(params)}`),
 
-  getBySlug: (slug) =>
-    apiClient.get(`/services/${encodeURIComponent(slug)}`),
-};
 
 // --------------------------------------------------
 // Testimonials API

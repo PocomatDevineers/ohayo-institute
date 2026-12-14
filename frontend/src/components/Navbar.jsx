@@ -1,8 +1,10 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
+
 import { logo } from '../assets/index.js'
-import { useServices } from '../hooks/queries/useInstituteQueries'
+import { services } from '../data/services.js'
+
 import TopBar from './TopBar.jsx'
 import { Icon } from './UI/Icon.jsx'
 
@@ -13,13 +15,6 @@ const LINKS = [
   { label: 'Gallery', to: '/gallery' },
 ]
 
-const normalizeServices = (data) => {
-  if (Array.isArray(data)) return data
-  if (Array.isArray(data?.data)) return data.data
-  if (Array.isArray(data?.data?.data)) return data.data.data
-  return []
-}
-
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [servicesOpen, setServicesOpen] = useState(false)
@@ -29,9 +24,6 @@ export default function Navbar() {
   const dropdownRef = useRef(null)
   const mobileNavRef = useRef(null)
   const menuButtonRef = useRef(null)
-
-  const { data: servicesData } = useServices()
-  const servicesList = normalizeServices(servicesData)
 
   const isServicesPage = location.pathname.startsWith('/services')
 
@@ -125,7 +117,7 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* Desktop navigation - XL screens and above */}
+          {/* Desktop navigation */}
           <nav
             aria-label="Main navigation"
             className="hidden xl:block"
@@ -198,7 +190,7 @@ export default function Navbar() {
                     </div>
 
                     <ul className="mt-2 max-h-[50vh] space-y-1 overflow-y-auto">
-                      {servicesList.map((service) => (
+                      {services.map((service) => (
                         <li key={service.slug}>
                           <NavLink
                             to={`/services/${service.slug}`}
@@ -212,7 +204,7 @@ export default function Navbar() {
                             }
                           >
                             <span className="min-w-0">
-                              {service.title || service.name}
+                              {service.name}
                             </span>
 
                             <Icon
@@ -223,18 +215,6 @@ export default function Navbar() {
                           </NavLink>
                         </li>
                       ))}
-
-                      {servicesList.length === 0 && (
-                        <li>
-                          <Link
-                            to="/services/counseling"
-                            onClick={closeNavigation}
-                            className="block rounded-xl px-4 py-3 text-sm text-[#425B69] hover:bg-[#F8F7F3]"
-                          >
-                            Explore Our Services
-                          </Link>
-                        </li>
-                      )}
                     </ul>
 
                     <div className="mt-2 border-t border-[#EAE5DB] px-4 pt-3">
@@ -262,13 +242,14 @@ export default function Navbar() {
             </ul>
           </nav>
 
-          {/* Desktop CTA - large desktop screens */}
+          {/* Desktop CTA */}
           <Link
             to="/contact"
             onClick={closeNavigation}
             className="premium-button premium-button--primary hidden 2xl:inline-flex"
           >
             Book Counselling
+
             <Icon
               name="arrowRight"
               size="sm"
@@ -345,7 +326,7 @@ export default function Navbar() {
                   {servicesOpen && (
                     <ul className="ml-4 mt-1 space-y-1 border-l-2 border-[#E8D9B5] pl-3">
 
-                      {servicesList.map((service) => (
+                      {services.map((service) => (
                         <li key={service.slug}>
                           <NavLink
                             to={`/services/${service.slug}`}
@@ -358,22 +339,10 @@ export default function Navbar() {
                               }`
                             }
                           >
-                            {service.title || service.name}
+                            {service.name}
                           </NavLink>
                         </li>
                       ))}
-
-                      {servicesList.length === 0 && (
-                        <li>
-                          <Link
-                            to="/services/counseling"
-                            onClick={closeNavigation}
-                            className="block rounded-lg px-3 py-3 text-sm text-[#71818B] hover:bg-[#F8F7F3]"
-                          >
-                            Explore Our Services
-                          </Link>
-                        </li>
-                      )}
 
                       <li>
                         <Link

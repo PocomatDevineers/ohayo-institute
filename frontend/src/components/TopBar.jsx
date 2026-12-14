@@ -39,7 +39,7 @@ const SOCIALS = [
 
 export default function TopBar() {
   return (
-    <div className="relative z-[51] w-full border-b border-[#EAE5DB] bg-[#F8F7F3]">
+    <div className="relative z-[51] w-full border-b border-white/15 premium-button--primary text-white">
       <div className="mx-auto flex min-h-9 w-full max-w-7xl items-center justify-between gap-2 px-3 py-1 sm:px-6 lg:px-8 xl:px-10">
 
         {/* Contact information */}
@@ -49,14 +49,14 @@ export default function TopBar() {
             <a
               key={contact.href}
               href={contact.href}
-              className={`group inline-flex min-w-0 shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] font-medium tracking-wide text-[#657783] transition-colors hover:text-[#A17B39] sm:text-xs ${
+              className={`group inline-flex min-w-0 shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] font-medium tracking-wide text-white transition-colors hover:text-[#C9A45C] sm:text-xs ${
                 contact.icon === 'mail' ? 'hidden sm:inline-flex' : ''
               }`}
             >
               <Icon
                 name={contact.icon}
                 size="xs"
-                className="shrink-0 text-[#B18A45] transition-colors group-hover:text-[#193746]"
+                className="shrink-0 text-white transition-colors group-hover:text-[#C9A45C]"
               />
 
               <span>{contact.label}</span>
@@ -73,18 +73,18 @@ export default function TopBar() {
             href="https://maps.google.com/?q=Ohayo+Educational+Institute+Newroad+Pokhara"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden items-center gap-1.5 whitespace-nowrap text-xs font-medium text-[#657783] transition-colors hover:text-[#A17B39] lg:inline-flex"
+            className="hidden items-center gap-1.5 whitespace-nowrap text-xs font-medium text-white transition-colors hover:text-[#C9A45C] lg:inline-flex"
           >
             <Icon
               name="mapPin"
               size="xs"
-              className="text-[#B18A45]"
+              className="text-white"
             />
 
             Pokhara, Nepal
           </a>
 
-          <span className="hidden h-4 w-px bg-[#DED8CC] lg:block" />
+          <span className="hidden h-4 w-px bg-white/30 lg:block" />
 
           {/* Social links */}
           <div className="flex items-center gap-0.5 sm:gap-1">
@@ -95,11 +95,12 @@ export default function TopBar() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={social.label}
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#71818B] transition-colors duration-200 hover:bg-[#193746] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A45C]"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white transition-colors duration-200 hover:bg-white/15 hover:text-[#C9A45C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A45C]"
               >
                 <Icon
                   name={social.icon}
-                  size="xs"
+                  size="sm"
+                  className="text-white"
                 />
               </a>
             ))}

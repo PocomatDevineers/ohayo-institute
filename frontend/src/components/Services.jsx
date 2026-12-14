@@ -1,7 +1,7 @@
 ﻿
 import { Link } from 'react-router-dom';
 import { Icon } from './UI/Icon.jsx';
-import { useServices } from '../hooks/queries/useInstituteQueries';
+import { services } from '../data/services.js'
 
 const SERVICE_ICONS = {
   documentation: 'fileText',
@@ -22,11 +22,7 @@ function ServiceSkeleton() {
 }
 
 export default function Services() {
-  const {
-    data: servicesList = [],
-    isLoading,
-    isError,
-  } = useServices();
+ 
 
   return (
     <section className="section bg-ivory" id="services">
@@ -45,30 +41,10 @@ export default function Services() {
           </p>
         </div>
 
-        {isLoading ? (
+       
+         
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <ServiceSkeleton key={index} />
-            ))}
-          </div>
-        ) : isError ? (
-          <div className="rounded-2xl border border-border bg-white p-10 text-center">
-            <p className="font-semibold text-navy">
-              Unable to load services right now.
-            </p>
-            <p className="mt-2 text-sm text-muted">
-              Please try again later.
-            </p>
-          </div>
-        ) : servicesList.length === 0 ? (
-          <div className="rounded-2xl border border-border bg-white p-10 text-center">
-            <p className="font-semibold text-navy">
-              Services will be available soon.
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {servicesList.map((service) => {
+            {services.map((service) => {
               const icon =
                 SERVICE_ICONS[service.slug] || 'graduationCap';
 
@@ -106,7 +82,7 @@ export default function Services() {
               );
             })}
           </div>
-        )}
+       
       </div>
     </section>
   );

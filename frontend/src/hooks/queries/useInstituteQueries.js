@@ -1,24 +1,19 @@
 
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query'
 
 import {
-  servicesApi,
   testimonialsApi,
   blogsApi,
   galleryApi,
   coursesApi,
   contactApi,
-} from '../../api/api';
+} from '../../api/api'
 
 // --------------------------------------------------
 // Query Keys Factory
 // --------------------------------------------------
 
 export const queryKeys = {
-  services: ['services'],
-
-  serviceDetail: (slug) => ['services', slug],
-
   testimonials: ['testimonials'],
 
   blogs: (type = '') => ['blogs', type],
@@ -30,69 +25,28 @@ export const queryKeys = {
   galleryCategories: ['gallery', 'categories'],
 
   courses: ['courses'],
-};
+}
 
 // --------------------------------------------------
 // API Response Helpers
 // --------------------------------------------------
 
-/**
- * Extracts an array from common API response formats.
- *
- * Supported:
- * - Response is an array
- * - Response is { data: [] }
- * - Response is { blogs: [] }
- * - Response is { services: [] }
- * - Response is { testimonials: [] }
- * - Response is { categories: [] }
- */
 function extractArray(response, keys = []) {
   if (Array.isArray(response)) {
-    return response;
+    return response
   }
 
   if (Array.isArray(response?.data)) {
-    return response.data;
+    return response.data
   }
 
   for (const key of keys) {
     if (Array.isArray(response?.[key])) {
-      return response[key];
+      return response[key]
     }
   }
 
-  return [];
-}
-
-// --------------------------------------------------
-// Services Hooks
-// --------------------------------------------------
-
-export function useServices() {
-  return useQuery({
-    queryKey: queryKeys.services,
-
-    queryFn: async () => {
-      const res = await servicesApi.getAll();
-
-      return extractArray(res?.data, ['services']);
-    },
-  });
-}
-
-export function useService(slug) {
-  return useQuery({
-    queryKey: queryKeys.serviceDetail(slug),
-
-    queryFn: async () => {
-      const res = await servicesApi.getBySlug(slug);
-
-      return res?.data?.data ?? res?.data ?? null;
-    },
-
-    enabled: Boolean(slug),
-  });
+  return []
 }
 
 // --------------------------------------------------
@@ -104,11 +58,11 @@ export function useTestimonials() {
     queryKey: queryKeys.testimonials,
 
     queryFn: async () => {
-      const res = await testimonialsApi.getAll();
+      const res = await testimonialsApi.getAll()
 
-      return extractArray(res?.data, ['testimonials']);
+      return extractArray(res?.data, ['testimonials'])
     },
-  });
+  })
 }
 
 // --------------------------------------------------
@@ -120,14 +74,13 @@ export function useBlogs(type = '') {
     queryKey: queryKeys.blogs(type),
 
     queryFn: async () => {
-      const params = type ? { type } : {};
+      const params = type ? { type } : {}
 
-      const res = await blogsApi.getAll(params);
+      const res = await blogsApi.getAll(params)
 
-      console.log(res.data);
-      return extractArray(res?.data, ['blogs']);
+      return extractArray(res?.data, ['blogs'])
     },
-  });
+  })
 }
 
 export function useBlogDetail(id) {
@@ -135,13 +88,13 @@ export function useBlogDetail(id) {
     queryKey: queryKeys.blogDetail(id),
 
     queryFn: async () => {
-      const res = await blogsApi.getById(id);
+      const res = await blogsApi.getById(id)
 
-      return res?.data?.data ?? res?.data ?? null;
+      return res?.data?.data ?? res?.data ?? null
     },
 
     enabled: Boolean(id),
-  });
+  })
 }
 
 // --------------------------------------------------
@@ -153,13 +106,13 @@ export function useGallery(category = '') {
     queryKey: queryKeys.gallery(category),
 
     queryFn: async () => {
-      const params = category ? { category } : {};
+      const params = category ? { category } : {}
 
-      const res = await galleryApi.getAll(params);
+      const res = await galleryApi.getAll(params)
 
-      return extractArray(res?.data);
+      return extractArray(res?.data)
     },
-  });
+  })
 }
 
 export function useGalleryCategories() {
@@ -167,11 +120,11 @@ export function useGalleryCategories() {
     queryKey: queryKeys.galleryCategories,
 
     queryFn: async () => {
-      const res = await galleryApi.getCategories();
+      const res = await galleryApi.getCategories()
 
-      return extractArray(res?.data, ['categories']);
+      return extractArray(res?.data, ['categories'])
     },
-  });
+  })
 }
 
 // --------------------------------------------------
@@ -209,9 +162,7 @@ const fallbackCourses = [
     surface: '#fef2f2',
     border: '#fcdada',
   },
-];
-
-
+]
 
 export function useCourses() {
   return useQuery({
@@ -219,22 +170,22 @@ export function useCourses() {
 
     queryFn: async () => {
       try {
-        const res = await coursesApi.getAll();
+        const res = await coursesApi.getAll()
 
-        const courses = extractArray(res?.data, ['courses']);
+        const courses = extractArray(res?.data, ['courses'])
 
         const list = courses.length > 0
           ? courses
-          : fallbackCourses;
+          : fallbackCourses
 
         return list.filter((course) =>
           ['N5', 'N4', 'N3'].includes(course.level)
-        );
+        )
       } catch {
-        return fallbackCourses;
+        return fallbackCourses
       }
     },
-  });
+  })
 }
 
 // --------------------------------------------------
@@ -244,9 +195,9 @@ export function useCourses() {
 export function useSubmitContact() {
   return useMutation({
     mutationFn: async (formData) => {
-      const res = await contactApi.submit(formData);
-      console.log(res);
-      return res?.data;
+      const res = await contactApi.submit(formData)
+
+      return res?.data
     },
-  });
+  })
 }

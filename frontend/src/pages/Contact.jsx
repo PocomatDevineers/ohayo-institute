@@ -1,7 +1,8 @@
 
 import { useState } from 'react';
+import { services } from '../data/services.js'
 import {
-  useServices,
+
   useSubmitContact,
 } from '../hooks/queries/useInstituteQueries';
 
@@ -143,17 +144,14 @@ function ContactCard({ item }) {
 }
 
 export default function Contact() {
-  const servicesQuery = useServices();
+
   const contactMutation = useSubmitContact();
 
   const [form, setForm] = useState(INITIAL_FORM);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
-  const services =
-    servicesQuery.data?.data?.data ??
-    servicesQuery.data?.data ??
-    [];
+ 
 
   const serviceOptions = Array.isArray(services)
     ? services

@@ -1,4 +1,5 @@
-﻿import {
+﻿
+import {
   serviceCounselingPhoto,
   serviceDocumentationPhoto,
   serviceLanguagePhoto,
@@ -9,10 +10,8 @@
 } from '../assets/index.js'
 
 /**
- * One entry per service. Used by:
- *  - the "Our Services" cards on the homepage and service pages
- *  - the Services dropdown in the navbar
- *  - the /services/:slug detail page
+ * Static services data.
+ * Used by Navbar, Services cards and ServiceDetail pages.
  */
 export const services = [
   {
@@ -53,7 +52,8 @@ export const services = [
     badgeText: '#c81e4a',
     heroImage: serviceDocumentationPhoto,
     heroLabel: 'Documentation Support',
-    heroTagline: 'Every document, checked and translated before it leaves our office.',
+    heroTagline:
+      'Every document, checked and translated before it leaves our office.',
     headline: 'Paperwork handled properly, the first time.',
     description:
       'From transcripts and certificates to certified translations, our documentation team prepares and verifies every paper your chosen school or the embassy will ask for — so nothing comes back to you as a rejection.',
@@ -124,9 +124,15 @@ export const services = [
   },
 ]
 
-export const getServiceBySlug = (slug) => services.find((s) => s.slug === slug)
+/**
+ * Find a service using its URL slug.
+ */
+export const getServiceBySlug = (slug) =>
+  services.find((service) => service.slug === slug)
 
-/** The four-step process shown on every service detail page. */
+/**
+ * Four-step process shown on service detail pages.
+ */
 export const processSteps = [
   {
     number: '01',
