@@ -83,7 +83,7 @@ export default function AdminLayout() {
           <div className="nav-section-title" style={{ marginTop: '16px' }}>Public Website</div>
 
           <a
-            href="http://localhost:5173"
+            href={import.meta.env.VITE_PUBLIC_WEBSITE_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="nav-item"
@@ -127,7 +127,7 @@ export default function AdminLayout() {
           </div>
           <div className="topbar-actions">
             <a
-              href="http://localhost:5173"
+              href={import.meta.env.VITE_PUBLIC_WEBSITE_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="btn-public-site"
