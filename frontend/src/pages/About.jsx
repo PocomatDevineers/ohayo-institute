@@ -19,7 +19,7 @@ const FOUNDER_MESSAGE = {
     heading: 'Message from Our Founder / Principal',
     name: 'Shreejan Bhansakarya',
     role: 'Founder & Principal',
-    badge: '30+ Years Experience in Japan',
+    badge: '30+ Years Experience in Japanese lanugage',
     motto: 'Bridging dreams between Nepal and Japan since 2015',
     button: '日本語 (Japanese)',
     paragraphs: [
@@ -33,7 +33,7 @@ const FOUNDER_MESSAGE = {
     heading: '創設者・校長からのメッセージ',
     name: 'スリージャン・バンサカリヤ',
     role: '創設者兼校長',
-    badge: '日本での教育経験30年以上',
+    badge: "日本語で30年以上の教育経験",
     motto: '2015年創業 — ネパールと日本の架け橋として',
     button: 'English',
     paragraphs: [
