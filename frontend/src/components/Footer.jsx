@@ -11,7 +11,7 @@ const CONTACT = [
   {
     icon: 'mapPin',
     label: 'Our Location',
-    text: 'Newroad, Pokhara-7, Kaski',
+    text: 'Newroad, Pokhara-9, Kaski, Nepal',
   },
   {
     icon: 'phone',
@@ -26,7 +26,7 @@ const CONTACT = [
     href: 'mailto:ohayoedu@gmail.com',
   },
   {
-    icon: 'clock',
+    icon: 'clock-outline',
     label: 'Office Hours',
     text: 'Sun–Fri: 7AM–5PM',
   },
@@ -52,26 +52,22 @@ const PARTNERS = [
   },
 ]
 
+
 const SOCIALS = [
-  {
-    icon: 'instagram',
-    label: 'Instagram',
-    href: '#instagram',
-  },
   {
     icon: 'facebook',
     label: 'Facebook',
-    href: '#facebook',
+    href: 'https://www.facebook.com',
   },
   {
-    icon: 'tiktok',
-    label: 'TikTok',
-    href: '#tiktok',
+    icon: 'instagram',
+    label: 'Instagram',
+    href: 'https://www.instagram.com',
   },
   {
-    icon: 'twitter',
-    label: 'Twitter',
-    href: '#twitter',
+    icon: 'youtube',
+    label: 'YouTube',
+    href: 'https://www.youtube.com',
   },
 ]
 

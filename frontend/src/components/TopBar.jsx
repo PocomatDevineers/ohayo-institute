@@ -81,7 +81,7 @@ export default function TopBar() {
               className="text-white"
             />
 
-            Pokhara, Nepal
+           Newroad, Pokhara-9, Kaski, Nepal
           </a>
 
           <span className="hidden h-4 w-px bg-white/30 lg:block" />
