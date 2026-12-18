@@ -1,7 +1,6 @@
-﻿
-import { Link } from 'react-router-dom';
+﻿import { Link } from 'react-router-dom';
 import { Icon } from './UI/Icon.jsx';
-import { services } from '../data/services.js'
+import { services } from '../data/services.js';
 
 const SERVICE_ICONS = {
   documentation: 'fileText',
@@ -22,10 +21,8 @@ function ServiceSkeleton() {
 }
 
 export default function Services() {
- 
-
   return (
-    <section className="section bg-ivory" id="services">
+    <section className="section bg-ivory px-5 md:px-10" id="services">
       <div className="container">
         <div className="section__head">
           <span className="section__eyebrow">What We Offer</span>
@@ -41,48 +38,45 @@ export default function Services() {
           </p>
         </div>
 
-       
-         
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {services.map((service) => {
-              const icon =
-                SERVICE_ICONS[service.slug] || 'graduationCap';
+        {/* Centered flex layout so incomplete rows stay centered */}
+        <div className="flex flex-wrap justify-center gap-5">
+          {services.map((service) => {
+            const icon = SERVICE_ICONS[service.slug] || 'graduationCap';
 
-              return (
-                <article
-                  key={service.slug}
-                  className="premium-card group flex flex-col p-7"
+            return (
+              <article
+                key={service.slug}
+                className="premium-card group flex w-full flex-col items-center p-7 text-center sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.8335rem)]"
+              >
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-ivory text-red transition group-hover:bg-red group-hover:text-white">
+                  <Icon name={icon} size="lg" />
+                </div>
+
+                <h3 className="mt-6 font-display text-lg font-bold text-navy">
+                  {service.title || service.name}
+                </h3>
+
+                <p className="mt-3 flex-1 text-sm leading-7 text-muted">
+                  {service.shortBody ||
+                    service.shortDescription ||
+                    service.description}
+                </p>
+
+                <Link
+                  to={`/services/${service.slug}`}
+                  className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-red"
                 >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-ivory text-red transition group-hover:bg-red group-hover:text-white">
-                    <Icon name={icon} size="lg" />
-                  </div>
-
-                  <h3 className="mt-6 font-display text-lg font-bold text-navy">
-                    {service.title || service.name}
-                  </h3>
-
-                  <p className="mt-3 flex-1 text-sm leading-7 text-muted">
-                    {service.shortBody ||
-                      service.shortDescription ||
-                      service.description}
-                  </p>
-
-                  <Link
-                    to={`/services/${service.slug}`}
-                    className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-red"
-                  >
-                    Explore Service
-                    <Icon
-                      name="arrowRight"
-                      size="sm"
-                      className="transition-transform group-hover:translate-x-1"
-                    />
-                  </Link>
-                </article>
-              );
-            })}
-          </div>
-       
+                  Explore Service
+                  <Icon
+                    name="arrowRight"
+                    size="sm"
+                    className="transition-transform group-hover:translate-x-1"
+                  />
+                </Link>
+              </article>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
