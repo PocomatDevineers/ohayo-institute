@@ -57,7 +57,7 @@ const SOCIALS = [
   {
     icon: 'facebook',
     label: 'Facebook',
-    href: 'https://www.facebook.com',
+    href: 'https://www.facebook.com/ohayolanguage',
   },
   {
     icon: 'instagram',
