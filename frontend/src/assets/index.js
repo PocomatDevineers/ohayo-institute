@@ -153,7 +153,7 @@ export const iconTwitter = twitterIcon;
 
 // About Page
 export const aboutIntroPhoto = jaImg;
-export const saboutFounderPhoto = img11;
+export const aboutFounderPhoto = img11;
 export const aboutFounderPhotoMask = null;
 export const aboutIconTranslate = null;
 
