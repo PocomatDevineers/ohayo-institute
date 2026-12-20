@@ -10,7 +10,7 @@ import img3 from './ohayoimg3.jpg';
 import img4 from './ohayoimg4.jpg';
 import img7 from './ohayoimg7.jpg';
 import img8 from './ohayoimg8.jpg';
-import img11 from './Shreejan.jpg';
+import img11 from '../assets/Shreejan.jpg';
 import img18 from './ohayoimg18.jpg';
 
 // Partner photos
