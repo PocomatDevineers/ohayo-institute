@@ -10,7 +10,7 @@ import img3 from './ohayoimg3.jpg';
 import img4 from './ohayoimg4.jpg';
 import img7 from './ohayoimg7.jpg';
 import img8 from './ohayoimg8.jpg';
-import img11 from './ohayoimg11.jpg';
+import img11 from './Shreejan.jpg';
 import img18 from './ohayoimg18.jpg';
 
 // Partner photos
@@ -153,7 +153,7 @@ export const iconTwitter = twitterIcon;
 
 // About Page
 export const aboutIntroPhoto = jaImg;
-export const aboutFounderPhoto = img11;
+export const saboutFounderPhoto = img11;
 export const aboutFounderPhotoMask = null;
 export const aboutIconTranslate = null;
 
