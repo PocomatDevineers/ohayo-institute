@@ -78,7 +78,6 @@ export const heroSlides = [
   { src: img4, alt: 'Interactive Japanese language class with teacher' },
   { src: img7, alt: 'Counselling session for study in Japan' },
   { src: img8, alt: 'Successful student receiving certificate at Ohayo office' },
-  { src: img11, alt: 'Ohayo Educational Institute team under the OHayo sign' },
   { src: img18, alt: 'Ohayo students with red scarves celebrating' },
 ];
 
