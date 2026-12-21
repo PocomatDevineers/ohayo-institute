@@ -1,32 +1,40 @@
-
 import { Link } from 'react-router-dom'
+import {
+  MapPin,
+  Phone,
+  Mail,
+  Clock,
+  Facebook,
+  Instagram,
+  Youtube,
+  ArrowRight,
+} from 'lucide-react'
 import {
   logoCircle,
   logoPocomat,
   logoPocomatDeviners,
 } from '../assets/index.js'
-import { Icon } from './UI/Icon.jsx'
 
 const CONTACT = [
   {
-    icon: 'mapPin',
+    icon: MapPin,
     label: 'Our Location',
     text: 'Newroad, Pokhara-9, Kaski, Nepal',
   },
   {
-    icon: 'phone',
+    icon: Phone,
     label: 'Call Us',
     text: '061-543036, 9846037291',
     href: 'tel:+9779846037291',
   },
   {
-    icon: 'mail',
+    icon: Mail,
     label: 'Email Us',
     text: 'ohayoedu@gmail.com',
     href: 'mailto:ohayoedu@gmail.com',
   },
   {
-    icon: 'clock-outline',
+    icon: Clock,
     label: 'Office Hours',
     text: 'Sun–Fri: 7AM–5PM',
   },
@@ -52,20 +60,19 @@ const PARTNERS = [
   },
 ]
 
-
 const SOCIALS = [
   {
-    icon: 'facebook',
+    icon: Facebook,
     label: 'Facebook',
     href: 'https://www.facebook.com/ohayolanguage',
   },
   {
-    icon: 'instagram',
+    icon: Instagram,
     label: 'Instagram',
     href: 'https://www.instagram.com',
   },
   {
-    icon: 'youtube',
+    icon: Youtube,
     label: 'YouTube',
     href: 'https://www.youtube.com',
   },
@@ -167,10 +174,9 @@ export default function Footer() {
                     {partner.name}
                   </span>
 
-                  <Icon
-                    name="arrowRight"
-                    size="xs"
-                    className="ml-auto text-[#A17B39] opacity-0 transition-all group-hover:translate-x-1 group-hover:opacity-100"
+                  <ArrowRight
+                    className="ml-auto h-3.5 w-3.5 text-[#A17B39] opacity-0 transition-all group-hover:translate-x-1 group-hover:opacity-100"
+                    strokeWidth={2}
                   />
                 </a>
               ))}
@@ -184,35 +190,38 @@ export default function Footer() {
             </h3>
 
             <div className="space-y-4">
-              {CONTACT.map((item) => (
-                <div
-                  key={item.label}
-                  className="flex items-start gap-3"
-                >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E7E3DA] bg-white text-[#A17B39]">
-                    <Icon name={item.icon} size="sm" />
-                  </div>
+              {CONTACT.map((item) => {
+                const ContactIcon = item.icon
+                return (
+                  <div
+                    key={item.label}
+                    className="flex items-start gap-3"
+                  >
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E7E3DA] bg-white text-[#A17B39]">
+                      <ContactIcon className="h-4 w-4" strokeWidth={1.75} />
+                    </div>
 
-                  <div className="min-w-0 pt-0.5">
-                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[#91A0A8]">
-                      {item.label}
-                    </p>
-
-                    {item.href ? (
-                      <a
-                        href={item.href}
-                        className="break-words text-sm text-[#526875] transition-colors hover:text-[#A17B39]"
-                      >
-                        {item.text}
-                      </a>
-                    ) : (
-                      <p className="text-sm text-[#526875]">
-                        {item.text}
+                    <div className="min-w-0 pt-0.5">
+                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[#91A0A8]">
+                        {item.label}
                       </p>
-                    )}
+
+                      {item.href ? (
+                        <a
+                          href={item.href}
+                          className="break-words text-sm text-[#526875] transition-colors hover:text-[#A17B39]"
+                        >
+                          {item.text}
+                        </a>
+                      ) : (
+                        <p className="text-sm text-[#526875]">
+                          {item.text}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
 
             {/* Social links */}
@@ -222,16 +231,19 @@ export default function Footer() {
               </p>
 
               <div className="flex flex-wrap gap-2">
-                {SOCIALS.map((social) => (
-                  <a
-                    key={social.label}
-                    href={social.href}
-                    aria-label={social.label}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E7E3DA] bg-white text-[#526875] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C9A45C] hover:bg-[#193746] hover:text-white"
-                  >
-                    <Icon name={social.icon} size="sm" />
-                  </a>
-                ))}
+                {SOCIALS.map((social) => {
+                  const SocialIcon = social.icon
+                  return (
+                    <a
+                      key={social.label}
+                      href={social.href}
+                      aria-label={social.label}
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E7E3DA] bg-white text-[#526875] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C9A45C] hover:bg-[#193746] hover:text-white"
+                    >
+                      <SocialIcon className="h-4 w-4" strokeWidth={1.75} />
+                    </a>
+                  )
+                })}
               </div>
             </div>
           </div>
