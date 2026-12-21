@@ -4,11 +4,9 @@ import {
   Phone,
   Mail,
   Clock,
-  Facebook,
-  Instagram,
-  Youtube,
   ArrowRight,
 } from 'lucide-react'
+import { Icon } from './UI/Icon.jsx'
 import {
   logoCircle,
   logoPocomat,
@@ -62,17 +60,17 @@ const PARTNERS = [
 
 const SOCIALS = [
   {
-    icon: Facebook,
+    icon: 'facebook',
     label: 'Facebook',
     href: 'https://www.facebook.com/ohayolanguage',
   },
   {
-    icon: Instagram,
+    icon: 'instagram',
     label: 'Instagram',
     href: 'https://www.instagram.com',
   },
   {
-    icon: Youtube,
+    icon: 'youtube',
     label: 'YouTube',
     href: 'https://www.youtube.com',
   },
@@ -224,26 +222,23 @@ export default function Footer() {
               })}
             </div>
 
-            {/* Social links */}
+            {/* Social links — still using Icon component */}
             <div className="mt-7">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#91A0A8]">
                 Follow Our Journey
               </p>
 
               <div className="flex flex-wrap gap-2">
-                {SOCIALS.map((social) => {
-                  const SocialIcon = social.icon
-                  return (
-                    <a
-                      key={social.label}
-                      href={social.href}
-                      aria-label={social.label}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E7E3DA] bg-white text-[#526875] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C9A45C] hover:bg-[#193746] hover:text-white"
-                    >
-                      <SocialIcon className="h-4 w-4" strokeWidth={1.75} />
-                    </a>
-                  )
-                })}
+                {SOCIALS.map((social) => (
+                  <a
+                    key={social.label}
+                    href={social.href}
+                    aria-label={social.label}
+                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E7E3DA] bg-white text-[#526875] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C9A45C] hover:bg-[#193746] hover:text-white"
+                  >
+                    <Icon name={social.icon} size="sm" />
+                  </a>
+                ))}
               </div>
             </div>
           </div>
