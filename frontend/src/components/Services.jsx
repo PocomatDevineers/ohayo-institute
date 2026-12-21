@@ -1,12 +1,19 @@
 ﻿import { Link } from 'react-router-dom';
-import { Icon } from './UI/Icon.jsx';
+import {
+  FileText,
+  BookOpen,
+  ClipboardCheck,
+  MessageCircle,
+  GraduationCap,
+  ArrowRight,
+} from 'lucide-react';
 import { services } from '../data/services.js';
 
 const SERVICE_ICONS = {
-  documentation: 'fileText',
-  'language-class': 'bookOpen',
-  'visa-processing': 'clipboardCheck',
-  counseling: 'messageCircle',
+  documentation: FileText,
+  'language-class': BookOpen,
+  'visa-processing': ClipboardCheck,
+  counseling: MessageCircle,
 };
 
 function ServiceSkeleton() {
@@ -41,7 +48,8 @@ export default function Services() {
         {/* Centered flex layout so incomplete rows stay centered */}
         <div className="flex flex-wrap justify-center gap-5">
           {services.map((service) => {
-            const icon = SERVICE_ICONS[service.slug] || 'graduationCap';
+            const ServiceIcon =
+              SERVICE_ICONS[service.slug] || GraduationCap;
 
             return (
               <article
@@ -49,7 +57,7 @@ export default function Services() {
                 className="premium-card group flex w-full flex-col items-center p-7 text-center sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.8335rem)]"
               >
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-ivory text-red transition group-hover:bg-red group-hover:text-white">
-                  <Icon name={icon} size="lg" />
+                  <ServiceIcon className="h-6 w-6" strokeWidth={1.75} />
                 </div>
 
                 <h3 className="mt-6 font-display text-lg font-bold text-navy">
@@ -67,10 +75,9 @@ export default function Services() {
                   className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-red"
                 >
                   Explore Service
-                  <Icon
-                    name="arrowRight"
-                    size="sm"
-                    className="transition-transform group-hover:translate-x-1"
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                    strokeWidth={2}
                   />
                 </Link>
               </article>
