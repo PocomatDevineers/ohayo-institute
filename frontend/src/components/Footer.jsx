@@ -5,6 +5,7 @@ import {
   Mail,
   Clock,
   ArrowRight,
+  Sparkles,
 } from 'lucide-react'
 import { Icon } from './UI/Icon.jsx'
 import {
@@ -76,6 +77,11 @@ const SOCIALS = [
   },
 ]
 
+const CONTRIBUTORS = [
+  { name: 'Riyaz Shrestha', initials: 'RS' },
+  { name: 'Manoj Sunar', initials: 'MS' },
+]
+
 export default function Footer() {
   return (
     <footer className="relative overflow-hidden bg-[#F8F7F3] text-[#193746]">
@@ -123,6 +129,11 @@ export default function Footer() {
               <span className="text-xs font-medium tracking-wide text-[#A17B39]">
                 Learn. Prepare. Achieve.
               </span>
+            </div>
+            <div className="mt-6">
+              <p className="text-xs font-medium tracking-wide text-[#A17B39]">
+                Built with a shared vision
+              </p>
             </div>
           </div>
 
@@ -244,18 +255,51 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Bottom bar */}
-        <div className="flex flex-col items-center justify-between gap-4 border-t border-[#E5E1D8] py-6 text-center sm:flex-row sm:text-left">
-          <p className="text-xs text-[#82919A]">
-            © {new Date().getFullYear()} Ohayo Educational Institute.
-            All rights reserved.
-          </p>
+        {/* Contributors */}
+        <div className="-mx-5 mb-6 rounded-3xl border-t border-[#E5E1D8] bg-[#F8F7F3] px-6 py-8 text-[#193746] sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10 lg:py-10">
+          <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.15fr]">
+            <div>
+              <div className="mb-4 flex items-center gap-3 text-[#E9B565]">
+                <Sparkles className="h-6 w-6" fill="currentColor" strokeWidth={1.5} />
+                <p className="text-xs font-bold uppercase tracking-[0.28em]">
+                  Crafted with care
+                </p>
+              </div>
 
-          <div className="flex items-center gap-2 text-xs text-[#82919A]">
-            <span>Made with care in</span>
-            <span className="font-medium text-[#193746]">
-              Pokhara, Nepal
-            </span>
+              <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+                Meet the contributors
+              </h2>
+              <p className="mt-3 max-w-lg text-sm leading-7 text-[#647681] sm:text-base">
+                Made with dedication, creativity and a shared vision
+                for nurturing the next generation.
+              </p>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {CONTRIBUTORS.map((contributor) => (
+                <div
+                  key={contributor.name}
+                  className="flex items-center gap-4 rounded-2xl border border-[#E7E3DA] bg-white/70 px-4 py-4 shadow-sm"
+                >
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#193746] text-base font-bold text-white">
+                    {contributor.initials}
+                  </div>
+                  <p className="text-sm font-bold text-[#193746] sm:text-base">
+                    {contributor.name}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-8 flex flex-col gap-3 border-t border-[#E5E1D8] pt-5 text-xs text-[#82919A] sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              © {new Date().getFullYear()} Ohayo Educational Institute.
+              All rights reserved.
+            </p>
+            <p>
+              Made with care in <span className="font-medium text-[#193746]">Pokhara, Nepal</span>
+            </p>
           </div>
         </div>
       </div>
